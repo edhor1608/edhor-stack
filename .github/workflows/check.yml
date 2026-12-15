@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install ripgrep for personal-lint export checks
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
       - name: Run example and standalone skill checks
         run: |
           node examples/empty-selection.mjs
