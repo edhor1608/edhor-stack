@@ -25,5 +25,5 @@ Append this, with the ledger rows split by outcome:
 
 > Earlier rounds left findings. Verify these, one line each, `C<n> resolved` or `C<n> still open: <reason>`: <`fix` rows: id, claim, file:line>.
 > These are closed: <`disproved`, `declined`, and `dropped` rows: id and claim>. Do not raise them again and deduct nothing for them.
-> Review only `git diff <R<N-1>> <R<N>>` and the ids to verify. Raise nothing new on code this diff does not touch.
+> Review only `git diff <R<N-1>> <R<N>>` and the ids to verify. Raise nothing new on code this diff does not touch, except a verified blocker exposed while checking the fix.
 > Score the whole change as it stands at <`R<N>`>, with the closed ids settled, not this round's diff alone.

@@ -64,7 +64,7 @@ Try asking your agent to use `mutation-testing` on a passing test in your projec
 
 ## My pstack port for T3 Code
 
-[Lauren Tan's pstack](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack) is the upstream project. My port translates its model selection, delegation, PR watching and scheduling to T3 Code. The [edits](pstack/edits.md) show exactly where the workflows differ. The [council review loop](pstack/additions/skills/council/SKILL.md) and [project playbook](pstack/additions/skills/poteto-mode/playbooks/project.md) are additions.
+[Lauren Tan's (poteto) pstack](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack) is the upstream project. My port translates its model selection, delegation, PR watching and scheduling to T3 Code. The [edits](pstack/edits.md) show exactly where the workflows differ. The [council review loop](pstack/additions/skills/council/SKILL.md) and [project playbook](pstack/additions/skills/poteto-mode/playbooks/project.md) are additions.
 
 The build takes a pinned Git snapshot, applies each edit, checks links and writes the generated skills locally. An edit that no longer matches fails the build. The [upstream MIT notice](pstack/LICENSE) ships with the port.
 

@@ -46,7 +46,7 @@ Mark a row `fix` when it is a verified blocker or should. Mark a nit `fix` only 
 
 ## Gate
 
-*Loop only.* Judge the round once every blocking seat is back or the deadline passed. It passes when every blocking seat still in the gate and not late scored at or above the bar on the same `R<N>`, at least two seats scored, and no `fix` row is open. Scores from different rounds never combine. When fewer than two seats scored this round and no `fix` row is open, stop: the verdict is no council, with no fix and no audit. A pass ends the loop. Otherwise, when rounds remain, fix.
+*Loop only.* Judge the round once every blocking seat is back or the deadline passed. It passes when every blocking seat still in the gate and not late scored at or above the bar (and cleared the persona bar when a persona axis was requested) on the same `R<N>`, at least two seats scored, and no `fix` row is open. Scores from different rounds never combine. When fewer than two seats scored this round and no `fix` row is open, stop: the verdict is no council, with no fix and no audit. A pass ends the loop. Otherwise, when rounds remain, fix.
 
 ## Fix
 
@@ -58,7 +58,7 @@ Mark a row `fix` when it is a verified blocker or should. Mark a nit `fix` only 
 - Run the covering checks.
 - Commit on the branch, with no bar or score in the message, and report the sha.
 
-Read the fixer's diff. Revert any change no row asked for. Run `git diff --shortstat <base> HEAD`. Over the size budget, cut before the next round: revert changes that serve declined rows, fold or delete tests and helpers that review added, then decline the lowest-severity `should` and `nit` rows and revert their changes. A blocker is never declined for size. Rerun the covering checks, commit the result as `R<N+1>`, and start the next round.
+Read the fixer's diff. Revert any change no row asked for. Run `git diff --shortstat <base> HEAD`. Over the size budget, cut before the next round: revert changes that serve declined rows, fold or delete tests and helpers that review added, then decline the lowest-severity `should` and `nit` rows and revert their changes. A blocker is never declined for size. Rerun the covering checks. If you reverted or cut changes, commit the result as `R<N+1>`; otherwise label the fixer's reported sha from the step above as `R<N+1>`. Then start the next round.
 
 ## Caps and tap-out
 
@@ -81,7 +81,7 @@ Clean up the run per [references/run-state.md](references/run-state.md) first.
 - **Scores.** One row per seat, one column per round, each cell `<n>/10`, `late`, or `no score: <reason>`. Never invent a score.
 - **Ledger.** Every row with its outcome. Declined rows are the follow-ups.
 - **Size.** Changed lines at `R1` and at the final head.
-- **PR line.** `Council: <pass|tap-out>, <rounds> rounds, scores <seat>=<n> <seat>=<n> <seat>=<n>`, from the final round, with `<seat>` the slug without its effort and `no score` for a seat that gave none. Pushing is the caller's step. Once an open PR's head is the final head, put the line in its `## Verification` and the score table in a PR comment, per Posting. With no PR yet, the **Opening a PR** playbook puts the line in the body.
+- **PR line.** `Council: <pass|tap-out>, <rounds> rounds, scores <seat>=<n> <seat>=<n> <seat>=<n>`, from the final round, with `<seat>` the slug without its effort and `no score` for a seat that gave none. Omit the PR line on a `no council` verdict. Pushing is the caller's step. Once an open PR's head is the final head, put the line in its `## Verification` and the score table in a PR comment, per Posting. With no PR yet, the **Opening a PR** playbook puts the line in the body.
 
 ## Posting
 

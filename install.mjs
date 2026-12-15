@@ -1,6 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
-import { basename, join, resolve, sep } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
+import { basename, dirname, join, resolve, sep } from "node:path";
+
+function resolveCanonical(path) {
+  const tail = [];
+  let current = resolve(path);
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    tail.unshift(basename(current));
+    current = parent;
+  }
+  const base = existsSync(current) ? realpathSync(current) : current;
+  return tail.length ? join(base, ...tail) : base;
+}
 
 const [destination, option, ...extra] = process.argv.slice(2);
 if (!destination || destination.startsWith("-") || (option && option !== "--with-pstack") || extra.length) {
@@ -10,6 +23,7 @@ if (!destination || destination.startsWith("-") || (option && option !== "--with
 
 const root = import.meta.dirname;
 const target = resolve(destination);
+const canonicalTarget = resolveCanonical(target);
 const selected = new Map(
   ["reproduction", "mutation-testing", "validate-review-comments", "finding", "friction"]
     .map(name => [name, join(root, name)]),
@@ -31,9 +45,12 @@ if (option === "--with-pstack") {
 
 for (const [name, source] of selected) {
   if (!existsSync(join(source, "SKILL.md"))) throw new Error(`Missing SKILL.md in ${source}`);
-  const dest = join(target, name);
+  const canonicalSource = realpathSync(source);
+  const dest = join(canonicalTarget, name);
   if (lstatSync(dest, { throwIfNoEntry: false })) throw new Error(`Already installed: ${dest}`);
-  if (target === source || target.startsWith(source + sep)) throw new Error("Choose a destination outside the source skill.");
+  if (canonicalTarget === canonicalSource || canonicalTarget.startsWith(canonicalSource + sep)) {
+    throw new Error("Choose a destination outside the source skill.");
+  }
 }
 
 mkdirSync(target, { recursive: true });

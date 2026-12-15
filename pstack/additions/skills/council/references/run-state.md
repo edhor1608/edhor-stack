@@ -2,9 +2,9 @@
 
 ## State file
 
-Keep one file per run at `~/.cache/council/<repo>-<branch>-<base short sha>.md`, with each `/` in the branch written as `-`. It sits outside every checkout and outside `/tmp`, where seats keep repros, so no seat reads it. Create it in Frame, update it after every step, and read it first after a compaction or a wake. It holds:
+Keep one file per run under `~/.cache/council/`: in PR mode, `~/.cache/council/<repo>-pr-<number>.md` (independent of base sha so rebases keep the prior ledger); in loop mode, `~/.cache/council/<repo>-<branch-slug>-<branch-hash8>-<base short sha>.md`, where `<branch-slug>` replaces `/` with `-` and `<branch-hash8>` is the first 8 hex characters of SHA-256 of the raw branch name so distinct branches never collide. It sits outside every checkout and outside `/tmp`, where seats keep repros, so no seat reads it. Create it in Frame, update it after every step, and read it first after a compaction or a wake. It holds:
 
-- mode, bar, base sha, intent, out of scope, and size budget;
+- mode, raw branch name (or PR number), bar, base sha, intent, out of scope, and size budget;
 - the round counter, each `R<N>` sha, and its changed lines;
 - per round, each seat's `taskId`, `childThreadId`, state, and score, and which seats left the gate;
 - the open deadline's `scheduledTaskId`;
