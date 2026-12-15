@@ -1,3 +1,8 @@
 .DS_Store
 /pstack/skills/
 /pstack/plugins/
+/emil/skills/
+/emil/upstream/
+/personal-lint/node_modules/
+**/__pycache__/
+*.pyc

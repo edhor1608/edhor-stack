@@ -1,0 +1,99 @@
+{
+  "categories": {
+    "correctness": "off",
+    "perf": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "rules": {
+    // Macht: verlangt, dass jedes Promise awaited, zurückgegeben oder explizit behandelt wird. Verhindert: unbeobachtete Rejections und verlorene asynchrone Arbeit. Wirkt: type-aware in TypeScript-Dateien mit nutzbarer tsconfig.
+    "typescript/no-floating-promises": "error",
+    // Macht: verbietet Promises in booleschen und void-erwartenden Kontexten. Verhindert: ignorierte async-Ergebnisse und immer truthy Bedingungen. Wirkt: type-aware in TypeScript-Dateien mit nutzbarer tsconfig.
+    "typescript/no-misused-promises": "error",
+    // Macht: erlaubt await nur auf thenable Werten. Verhindert: vorgetäuschte asynchrone Sequenzierung. Wirkt: type-aware in TypeScript-Dateien mit nutzbarer tsconfig.
+    "typescript/await-thenable": "error",
+    // Macht: verlangt konsistente Rückgaben über alle Funktionspfade. Verhindert: unbeabsichtigtes implizites undefined. Wirkt: type-aware in TypeScript-Funktionen mit nutzbarer tsconfig.
+    "typescript/consistent-return": "error",
+    // Macht: verbietet delete auf Arrayelementen. Verhindert: Löcher statt erwarteter Entfernung von Elementen. Wirkt: type-aware bei TypeScript-Arrays mit nutzbarer tsconfig.
+    "typescript/no-array-delete": "error",
+    // Macht: verbietet die Standard-Stringkonvertierung von Objekten. Verhindert: unbrauchbare [object Object]-Ausgaben. Wirkt: type-aware bei Stringkonvertierungen in TypeScript.
+    "typescript/no-base-to-string": "error",
+    // Macht: verbietet die Verwendung von void-Ausdrücken als Werte. Verhindert: ignorierte Ergebnisse in verschachtelten Ausdrücken. Wirkt: type-aware in TypeScript-Dateien mit nutzbarer tsconfig.
+    "typescript/no-confusing-void-expression": "error",
+    // Macht: verbietet doppelte Member in Union- und Intersection-Typen. Verhindert: rauschende und widersprüchlich wirkende Typverträge. Wirkt: type-aware in TypeScript-Unionen und -Intersections.
+    "typescript/no-duplicate-type-constituents": "error",
+    // Macht: verbietet for-in über Arrays. Verhindert: Stringindizes und geerbte Properties statt Arraywerte. Wirkt: type-aware bei TypeScript-Arrays.
+    "typescript/no-for-in-array": "error",
+    // Macht: verbietet typbasiert erkannte String-Code-Ausführung. Verhindert: indirekte Code-Injection über Timer und ähnliche APIs. Wirkt: type-aware bei dynamisch ausführenden TypeScript-APIs.
+    "typescript/no-implied-eval": "error",
+    // Macht: verbietet void auf bereits void- oder undefined-Werten. Verhindert: Syntaxrauschen ohne semantischen Effekt. Wirkt: type-aware bei TypeScript-void-Ausdrücken.
+    "typescript/no-meaningless-void-operator": "error",
+    // Macht: verbietet Spread auf typseitig ungeeigneten Werten. Verhindert: Laufzeitfehler und verlorene Objektbedeutung. Wirkt: type-aware bei TypeScript-Spreads.
+    "typescript/no-misused-spread": "error",
+    // Macht: verbietet gemischte String- und Zahlenwerte in einem Enum. Verhindert: inkonsistente Serialisierung und Vergleiche. Wirkt: type-aware in TypeScript-Enums.
+    "typescript/no-mixed-enums": "error",
+    // Macht: entfernt Union- und Intersection-Member, die von anderen Typen vollständig absorbiert werden. Verhindert: irreführende Typdetails neben any, unknown oder never. Wirkt: type-aware in TypeScript-Unionen und -Intersections.
+    "typescript/no-redundant-type-constituents": "error",
+    // Macht: verbietet Bedingungen, deren Ergebnis aus den bekannten Typen bereits feststeht. Verhindert: tote Guards und spekulative Fallbacks ohne möglichen Gegenfall. Wirkt: type-aware in TypeScript-Kontrollfluss.
+    "typescript/no-unnecessary-condition": "error",
+    // Macht: verbietet überflüssige Namespace- und Enum-Qualifizierer. Verhindert: lange Namen, die im aktuellen Scope keine Information ergänzen. Wirkt: type-aware in TypeScript-Referenzen.
+    "typescript/no-unnecessary-qualifier": "error",
+    // Macht: verbietet unnötige Vergleiche mit true oder false. Verhindert: rauschende oder versehentlich invertierte boolesche Logik. Wirkt: type-aware bei booleschen TypeScript-Werten.
+    "typescript/no-unnecessary-boolean-literal-compare": "error",
+    // Macht: verbietet unnötige Ausdrücke in Template-Literalen. Verhindert: interpoliertes Gerüst ohne zusätzliche Bedeutung. Wirkt: type-aware in TypeScript-Template-Literalen.
+    "typescript/no-unnecessary-template-expression": "error",
+    // Macht: verbietet ableitbare oder dem Default entsprechende Typargumente. Verhindert: stale generische Typangaben und Slop. Wirkt: type-aware bei TypeScript-Aufrufen und Typreferenzen.
+    "typescript/no-unnecessary-type-arguments": "error",
+    // Macht: verbietet Typ- und Non-Null-Assertions, die den bekannten Typ nicht ändern. Verhindert: Scheinsicherheit und unnötige Casts. Wirkt: type-aware bei TypeScript-Assertions.
+    "typescript/no-unnecessary-type-assertion": "error",
+    // Macht: verbietet redundante String-, Number- und Boolean-Konvertierungen. Verhindert: unnötige Laufzeitarbeit und Typrauschen. Wirkt: type-aware bei TypeScript-Konvertierungen.
+    "typescript/no-unnecessary-type-conversion": "error",
+    // Macht: verbietet Generics, die keine Beziehung zwischen mehreren Typstellen herstellen. Verhindert: scheinbare Wiederverwendbarkeit ohne Typnutzen. Wirkt: type-aware bei TypeScript-Deklarationen.
+    "typescript/no-unnecessary-type-parameters": "error",
+    // Macht: verbietet any-Werte als Argumente typisierter Parameter. Verhindert: die Ausbreitung ungeprüfter Daten in typisierten Code. Wirkt: type-aware bei TypeScript-Funktionsaufrufen.
+    "typescript/no-unsafe-argument": "error",
+    // Macht: verbietet Zuweisungen von any an typisierte Bindings. Verhindert: Kontamination belastbarer Typen durch ungeprüfte Werte. Wirkt: type-aware bei TypeScript-Zuweisungen.
+    "typescript/no-unsafe-assignment": "error",
+    // Macht: verbietet Aufrufe von any- oder fehlerhaft typisierten Werten. Verhindert: ungeprüfte Funktionsaufrufe zur Laufzeit. Wirkt: type-aware bei TypeScript-Aufrufen.
+    "typescript/no-unsafe-call": "error",
+    // Macht: verbietet Vergleiche nicht kompatibler Enum-Werte. Verhindert: zufällige Gleichheit zwischen unterschiedlichen Enum-Domänen. Wirkt: type-aware bei TypeScript-Enum-Vergleichen.
+    "typescript/no-unsafe-enum-comparison": "error",
+    // Macht: verbietet Property-Zugriffe auf any. Verhindert: ungeprüfte Annahmen über Objektformen. Wirkt: type-aware bei TypeScript-Member-Zugriffen.
+    "typescript/no-unsafe-member-access": "error",
+    // Macht: verbietet das Zurückgeben von any aus typisierten Funktionen. Verhindert: ungeprüfte Werte hinter vertrauenswürdig wirkenden APIs. Wirkt: type-aware bei TypeScript-Rückgaben.
+    "typescript/no-unsafe-return": "error",
+    // Macht: verbietet unäres Minus auf anderen Typen als number oder bigint. Verhindert: implizite und überraschende Zahlenkonvertierung. Wirkt: type-aware bei TypeScript-Unary-Ausdrücken.
+    "typescript/no-unsafe-unary-minus": "error",
+    // Macht: verbietet Defaultwerte, wenn der Typ undefined ausschließt. Verhindert: tote Fallbacks und irreführende Defensive. Wirkt: type-aware bei TypeScript-Parametern und Destrukturierungen.
+    "typescript/no-useless-default-assignment": "error",
+    // Macht: verlangt Error-Objekte als geworfene Werte. Verhindert: Fehler ohne Stack und einheitlichen Fehlervertrag. Wirkt: type-aware bei throw-Anweisungen in TypeScript.
+    "typescript/only-throw-error": "error",
+    // Macht: verlangt Error-Objekte bei Promise-Rejections. Verhindert: Rejections ohne Stack und standardisierte Fehlerdaten. Wirkt: type-aware bei Promise.reject und reject-Callbacks in TypeScript.
+    "typescript/prefer-promise-reject-errors": "error",
+    // Macht: verlangt ?? für nullische Fallbacks. Verhindert: dass 0, false oder leere Strings unbeabsichtigt durch || ersetzt werden. Wirkt: type-aware bei TypeScript-Fallbacks.
+    "typescript/prefer-nullish-coalescing": "error",
+    // Macht: verlangt einen reduce-Typparameter statt einer Assertion am Akkumulator. Verhindert: unsichere Akkumulator-Casts. Wirkt: type-aware bei Array.reduce in TypeScript.
+    "typescript/prefer-reduce-type-parameter": "error",
+    // Macht: verlangt kompatible Typen zwischen Getter und Setter derselben Property. Verhindert: widersprüchliche Lese- und Schreibverträge. Wirkt: type-aware bei TypeScript-Accessors.
+    "typescript/related-getter-setter-pairs": "error",
+    // Macht: verlangt für nicht sichere Stringelemente eine sort-Vergleichsfunktion. Verhindert: versehentliche lexikografische Sortierung von Zahlen oder Objekten. Wirkt: type-aware bei Array.sort und toSorted in TypeScript.
+    "typescript/require-array-sort-compare": "error",
+    // Macht: beschränkt Plus-Operanden auf kompatible String-, Zahlen- oder BigInt-Typen. Verhindert: implizite Stringkonvertierung und gemischte Arithmetik. Wirkt: type-aware bei TypeScript-Plus-Ausdrücken.
+    "typescript/restrict-plus-operands": "error",
+    // Macht: beschränkt Template-Interpolation auf sinnvoll stringifizierbare Typen. Verhindert: [object Object] und implizite unsichere Konvertierung. Wirkt: type-aware in TypeScript-Template-Literalen.
+    "typescript/restrict-template-expressions": "error",
+    // Macht: erzwingt void-kompatible Rückgaben in als void deklarierten Kontexten. Verhindert: still verworfene Rückgabewerte und Promises. Wirkt: type-aware bei TypeScript-Funktionen und Callbacks.
+    "typescript/strict-void-return": "error",
+    // Macht: verlangt explizite Boolean-Verträge in Bedingungen. Verhindert: Truthiness-Logik über Zahlen, Strings, Objekte und nullische Werte. Wirkt: type-aware in TypeScript-Kontrollfluss.
+    "typescript/strict-boolean-expressions": ["error", { "allowNumber": false, "allowString": false, "allowNullableObject": false }],
+    // Macht: verlangt alle Varianten einer Union oder eines Enums im switch. Verhindert: vergessene Fälle nach Typ-Erweiterungen. Wirkt: type-aware in TypeScript-switch-Anweisungen.
+    "typescript/switch-exhaustiveness-check": "error",
+    // Macht: verbietet das Herauslösen this-abhängiger Methoden ohne Bindung. Verhindert: Aufrufe mit falschem oder fehlendem this. Wirkt: type-aware bei TypeScript-Methodenreferenzen.
+    "typescript/unbound-method": "error",
+    // Macht: verlangt unknown für Fehlerparameter von Promise-catch-Callbacks. Verhindert: unbegründete Annahmen über beliebige Rejection-Werte. Wirkt: type-aware bei TypeScript-Promise-Handlern.
+    "typescript/use-unknown-in-catch-callback-variable": "error"
+  }
+}

@@ -21,6 +21,8 @@ const checkOnly = process.argv.includes("--check");
 
 const pluginsCheckout = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? join(HERE, "plugins");
 
+const SKILLS_KEPT_IN_STANDALONE = ["unslop"];
+
 const FILES_WITHOUT_T3_EQUIVALENT = ["skills/poteto-mode/scripts/worktree-audit.sh"];
 
 const UPSTREAM_PROSE = /^poteto-help\/(guide\/|README\.md$)/;
@@ -140,13 +142,19 @@ function addT3Files(vendor) {
 
     if (/(^|\/)agents\/openai\.yaml$/.test(vendorPath)) throw new Error(`${source}: the build writes agents/openai.yaml from disable-model-invocation, delete this file`);
 
-    if (outputPath(vendorPath) === undefined) throw new Error(`${source} is never built: additions/ takes files under skills/, agents/, or docs/guide/`);
+    if (outputPath(vendorPath) === undefined || SKILLS_KEPT_IN_STANDALONE.includes(skillOf(vendorPath))) throw new Error(`${source} is never built: additions/ takes files under skills/, agents/, or docs/guide/, and none for ${SKILLS_KEPT_IN_STANDALONE.join(", ")}`);
 
     if (existsSync(target)) throw new Error(`${source} collides with an upstream file, move it to overrides/`);
 
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(addition, target);
   }
+}
+
+function skillOf(vendorPath) {
+  const [top, name] = vendorPath.split("/");
+
+  return top === "skills" ? name : undefined;
 }
 
 function outputPath(vendorPath) {
@@ -178,7 +186,8 @@ function rewriteLinks(vendor, vendorPath, text) {
     if (resolved.startsWith("..")) return link;
 
     const suffix = href.slice(href.search(/[#?]|$/));
-    const mapped = outputPath(resolved);
+    const skill = skillOf(resolved);
+    const mapped = skill && SKILLS_KEPT_IN_STANDALONE.includes(skill) ? resolved.slice("skills/".length) : outputPath(resolved);
 
     if (mapped !== undefined) return `](${posix.relative(posix.dirname(outputPath(vendorPath)), mapped) || "."}${suffix})`;
 
@@ -254,7 +263,7 @@ function render(vendor) {
   const sources = [...walk(join(vendor, "skills")), ...walk(join(vendor, "agents")), ...walk(join(vendor, "docs", "guide")), join(vendor, "README.md"), join(vendor, "LICENSE")].flatMap((path) => {
     const vendorPath = toPosix(relative(vendor, path));
 
-    return outputPath(vendorPath) !== undefined ? [vendorPath] : [];
+    return !SKILLS_KEPT_IN_STANDALONE.includes(skillOf(vendorPath)) && outputPath(vendorPath) !== undefined ? [vendorPath] : [];
   });
 
   const overrides = existsSync(OVERRIDES) ? walk(OVERRIDES) : [];
@@ -314,7 +323,7 @@ function lint(files) {
 
       const resolved = posix.normalize(posix.join(posix.dirname(target), path)).replace(/\/$/, "");
 
-      if (!built(resolved)) problems.push(`${target} links to ${href}, which is not built`);
+      if (!SKILLS_KEPT_IN_STANDALONE.includes(resolved.split("/")[0]) && !built(resolved)) problems.push(`${target} links to ${href}, which is not built`);
     }
   }
 

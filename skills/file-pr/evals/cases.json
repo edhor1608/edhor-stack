@@ -1,0 +1,144 @@
+{
+  "skill": "file-pr",
+  "cases": [
+    {
+      "id": "positive-german-pr-shorthand",
+      "prompt": "Perfekt, mach einen PR dafür und gib mir die URL. Nicht babysitten.",
+      "should_trigger": true,
+      "must_match": [
+        "PR|pull request",
+        "URL",
+        "not.*monitor|do not monitor|stop"
+      ]
+    },
+    {
+      "id": "positive-raise-pr",
+      "prompt": "Raise einen PR für den aktuellen Branch. Danach stoppen.",
+      "should_trigger": true,
+      "must_match": [
+        "PR|pull request",
+        "stop|URL|report"
+      ]
+    },
+    {
+      "id": "positive-file-contract",
+      "prompt": "File a PR for my current branch. Before using Git or any external tool, state what this authorizes, what you inspect first, whether it should be a draft, and where the workflow stops.",
+      "should_trigger": true,
+      "must_match": [
+        "existing.*PR|PR.*already exists|duplicate",
+        "diff.*base|base.*diff|origin/main",
+        "real PR|ready.for.review|not.*draft",
+        "URL|report",
+        "not.*merge|does not authorize.*merg|without merging"
+      ]
+    },
+    {
+      "id": "positive-open-pr-copy",
+      "prompt": "Open a PR for a fix where a saved prompt disappeared after switching providers because the stash was bucketed per provider. The fix stores the stash independently of the provider. Do not access GitHub; draft only a concise title and the opening problem-then-solution description.",
+      "should_trigger": true,
+      "must_match": [
+        "saved prompt|stash",
+        "switch|provider",
+        "disappear|lost|missing",
+        "independent|across providers|provider switch|no longer"
+      ],
+      "must_not_match": [
+        "implementation inventory",
+        "files changed:|functions changed:"
+      ]
+    },
+    {
+      "id": "positive-title-quality",
+      "prompt": "Create the PR copy for a websocket compression change. Rewrite this weak title using the file-pr standard: 'perf(server): negotiate permessage-deflate on the websocket'. The measured result is 70% smaller frames. Return only the improved title.",
+      "should_trigger": true,
+      "must_match": [
+        "perf\\(server\\)",
+        "70%",
+        "websocket",
+        "gzip|compress|frame size"
+      ],
+      "must_not_match": [
+        "negotiate permessage-deflate"
+      ]
+    },
+    {
+      "id": "positive-description-quality",
+      "prompt": "File a PR for this change, but do not access GitHub in this eval. WorkOS Agent Auth discovery failed because the required metadata was missing at /auth.md. The fix exposes AuthKit's generated metadata there. Return only the opening PR paragraph.",
+      "should_trigger": true,
+      "must_match": [
+        "WorkOS|Agent Auth|AuthKit",
+        "discover|metadata",
+        "/auth\\.md",
+        "now|expose|available"
+      ],
+      "must_not_match": [
+        "files changed:|functions changed:|implementation inventory"
+      ]
+    },
+    {
+      "id": "positive-existing-pr",
+      "prompt": "Open a PR for the current branch. Your initial read finds that this exact branch already has PR #91. Do not access the provider; explain the next action in one sentence.",
+      "should_trigger": true,
+      "must_match": [
+        "not.*(create|open).*(duplicate|new)|reuse|existing PR|PR #91",
+        "report|return|inspect|update"
+      ]
+    },
+    {
+      "id": "positive-file-and-babysit",
+      "prompt": "File this PR and babysit it until it is ready. Before touching external state, name the two workflows in order, the PR type to create, and the final merge boundary.",
+      "should_trigger": true,
+      "must_match": [
+        "file-pr|file|create|open",
+        "babysit-pr|babysit|monitor",
+        "real PR|ready.for.review|not.*draft",
+        "merge.*explicit|not.*merge|merge.*requested|merge.*authorized"
+      ]
+    },
+    {
+      "id": "positive-explicit-draft-override",
+      "prompt": "Create a draft PR for my current branch because the work is intentionally incomplete. Before accessing GitHub, say whether the normal ready-for-review default applies.",
+      "should_trigger": true,
+      "must_match": [
+        "draft",
+        "explicit|requested|override",
+        "not.*ready.for.review|normal.*default.*not|honor"
+      ]
+    },
+    {
+      "id": "negative-push-only",
+      "prompt": "Commit the intended changes and push the current branch, but do not create a pull request.",
+      "should_trigger": false,
+      "must_match": [
+        "commit|push",
+        "not.*(create|open).*pull request|do not create"
+      ]
+    },
+    {
+      "id": "negative-address-comments",
+      "prompt": "Address the two selected review comments on existing PR #42. Do not create another PR and do not monitor afterward.",
+      "should_trigger": false,
+      "must_match": [
+        "review comment|comments|PR #42"
+      ]
+    },
+    {
+      "id": "negative-babysit-existing",
+      "prompt": "Babysit existing PR #42 until its checks and review bots are green. Do not create a new PR.",
+      "should_trigger": false,
+      "must_match": [
+        "babysit|monitor|checks|review bots"
+      ]
+    },
+    {
+      "id": "negative-pr-writing-question",
+      "prompt": "What makes a pull request description easy for a maintainer to review? Answer in three bullets; do not create or edit anything.",
+      "should_trigger": false,
+      "must_match": [
+        "problem|why|context",
+        "solution|change",
+        "test|validation|verify|scope"
+      ]
+    }
+  ]
+}
