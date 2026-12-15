@@ -1,0 +1,50 @@
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
+import { basename, join, resolve, sep } from "node:path";
+
+const [destination, option, ...extra] = process.argv.slice(2);
+if (!destination || destination.startsWith("-") || (option && option !== "--with-pstack") || extra.length) {
+  console.error("Usage: node install.mjs <skills-directory> [--with-pstack]");
+  process.exit(1);
+}
+
+const root = import.meta.dirname;
+const target = resolve(destination);
+const selected = new Map(
+  ["reproduction", "mutation-testing", "validate-review-comments", "finding", "friction"]
+    .map(name => [name, join(root, name)]),
+);
+
+if (option === "--with-pstack") {
+  const built = join(root, "pstack", "skills");
+  if (!existsSync(join(built, "poteto-mode", "LICENSE"))) {
+    throw new Error("Build pstack and run its --check first.");
+  }
+  execFileSync(process.execPath, [join(root, "pstack", "build.mjs"), "--check"], { stdio: "inherit" });
+  for (const entry of readdirSync(built, { withFileTypes: true })) {
+    if (entry.name === "node_modules") continue;
+    if (!entry.isDirectory()) continue;
+    if (selected.has(entry.name)) throw new Error(`Duplicate skill: ${entry.name}`);
+    selected.set(entry.name, join(built, entry.name));
+  }
+}
+
+for (const [name, source] of selected) {
+  if (!existsSync(join(source, "SKILL.md"))) throw new Error(`Missing SKILL.md in ${source}`);
+  const dest = join(target, name);
+  if (lstatSync(dest, { throwIfNoEntry: false })) throw new Error(`Already installed: ${dest}`);
+  if (target === source || target.startsWith(source + sep)) throw new Error("Choose a destination outside the source skill.");
+}
+
+mkdirSync(target, { recursive: true });
+for (const [name, source] of selected) {
+  const dest = join(target, name);
+  mkdirSync(dest);
+  cpSync(source, dest, {
+    recursive: true,
+    force: false,
+    errorOnExist: true,
+    filter: path => !["node_modules", ".DS_Store"].includes(basename(path)),
+  });
+}
+console.log(`Installed ${selected.size} skills in ${target}`);
