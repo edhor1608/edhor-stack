@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [
+      {
+        "command": "\"$HOME/.agents/personal-lint/record-session-start.sh\"",
+        "timeout": 10
+      }
+    ],
+    "stop": [
+      {
+        "command": "\"$HOME/.agents/personal-lint/session-lint.sh\"",
+        "timeout": 60
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "\"$HOME/.agents/personal-lint/session-lint.sh\"",
+        "matcher": "\\bcommit\\b",
+        "timeout": 60
+      }
+    ]
+  }
+}

@@ -15,32 +15,88 @@ function resolveCanonical(path) {
   return tail.length ? join(base, ...tail) : base;
 }
 
-const [destination, option, ...extra] = process.argv.slice(2);
-if (!destination || destination.startsWith("-") || (option && option !== "--with-pstack") || extra.length) {
-  console.error("Usage: node install.mjs <skills-directory> [--with-pstack]");
+function usage() {
+  console.error(
+    "Usage: node install.mjs <skills-directory> [--only <skill1,skill2>] [--with-pstack] [--with-emil] [--all]",
+  );
   process.exit(1);
 }
 
+const args = process.argv.slice(2);
+const destination = args[0];
+if (!destination || destination.startsWith("-")) usage();
+
+let withPstack = false;
+let withEmil = false;
+let onlyNames = null;
+
+for (let i = 1; i < args.length; i += 1) {
+  const flag = args[i];
+  if (flag === "--with-pstack") {
+    withPstack = true;
+  } else if (flag === "--with-emil") {
+    withEmil = true;
+  } else if (flag === "--all") {
+    withPstack = true;
+    withEmil = true;
+  } else if (flag === "--only") {
+    const raw = args[i + 1];
+    if (!raw || raw.startsWith("-")) usage();
+    onlyNames = raw.split(",").map(s => s.trim()).filter(Boolean);
+    if (onlyNames.length === 0) usage();
+    i += 1;
+  } else {
+    usage();
+  }
+}
+
 const root = import.meta.dirname;
+const skillsRoot = join(root, "skills");
 const target = resolve(destination);
 const canonicalTarget = resolveCanonical(target);
-const selected = new Map(
-  ["reproduction", "mutation-testing", "validate-review-comments", "finding", "friction"]
-    .map(name => [name, join(root, name)]),
-);
 
-if (option === "--with-pstack") {
-  const built = join(root, "pstack", "skills");
-  if (!existsSync(join(built, "poteto-mode", "LICENSE"))) {
-    throw new Error("Build pstack and run its --check first.");
+const availableStandalone = readdirSync(skillsRoot, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync(join(skillsRoot, entry.name, "SKILL.md")))
+  .map(entry => entry.name)
+  .sort();
+
+const standaloneNames = onlyNames ?? availableStandalone;
+for (const name of standaloneNames) {
+  if (!availableStandalone.includes(name)) {
+    throw new Error(`Unknown standalone skill: ${name}. Available: ${availableStandalone.join(", ")}`);
   }
-  execFileSync(process.execPath, [join(root, "pstack", "build.mjs"), "--check"], { stdio: "inherit" });
-  for (const entry of readdirSync(built, { withFileTypes: true })) {
-    if (entry.name === "node_modules") continue;
-    if (!entry.isDirectory()) continue;
+}
+
+const selected = new Map(standaloneNames.map(name => [name, join(skillsRoot, name)]));
+
+function addBuiltGroup({ label, dir, sentinel, buildScript }) {
+  if (!existsSync(join(dir, sentinel))) {
+    throw new Error(`Build ${label} and run its --check first.`);
+  }
+  execFileSync(process.execPath, [buildScript, "--check"], { stdio: "inherit" });
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || !entry.isDirectory()) continue;
     if (selected.has(entry.name)) throw new Error(`Duplicate skill: ${entry.name}`);
-    selected.set(entry.name, join(built, entry.name));
+    selected.set(entry.name, join(dir, entry.name));
   }
+}
+
+if (withPstack) {
+  addBuiltGroup({
+    label: "pstack",
+    dir: join(root, "pstack", "skills"),
+    sentinel: join("poteto-mode", "LICENSE"),
+    buildScript: join(root, "pstack", "build.mjs"),
+  });
+}
+
+if (withEmil) {
+  addBuiltGroup({
+    label: "emil",
+    dir: join(root, "emil", "skills"),
+    sentinel: join("animate", "LICENSE"),
+    buildScript: join(root, "emil", "build.mjs"),
+  });
 }
 
 for (const [name, source] of selected) {
@@ -54,6 +110,7 @@ for (const [name, source] of selected) {
 }
 
 mkdirSync(target, { recursive: true });
+const IGNORED = new Set(["node_modules", ".DS_Store", "__pycache__"]);
 for (const [name, source] of selected) {
   const dest = join(target, name);
   mkdirSync(dest);
@@ -62,7 +119,7 @@ for (const [name, source] of selected) {
       recursive: true,
       force: false,
       errorOnExist: true,
-      filter: path => !["node_modules", ".DS_Store"].includes(basename(path)),
+      filter: path => !IGNORED.has(basename(path)) && !path.endsWith(".pyc"),
     });
   }
 }

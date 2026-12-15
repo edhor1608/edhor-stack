@@ -1,0 +1,139 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/pull-knowledge.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/usage-guard.py\"",
+            "timeout": 15,
+            "statusMessage": "Checking subscription limits"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/session-gap-check.sh\"",
+            "timeout": 10,
+            "statusMessage": "Checking session gap"
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/personal-lint/record-session-start.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/guard-git-push.py\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/push-typecheck-gate.py\"",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/personal-lint/session-lint.sh\"",
+            "timeout": 60,
+            "statusMessage": "Personal lint..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/usage-guard.py\"",
+            "timeout": 15,
+            "statusMessage": "Checking subscription limits"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/sync-shared-memory.sh\"",
+            "timeout": 15,
+            "statusMessage": "Syncing shared memory..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/lint-staged-drift.py\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/personal-lint/session-lint.sh\"",
+            "timeout": 60,
+            "statusMessage": "Personal lint..."
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/personal-lint/session-lint.sh\"",
+            "timeout": 60,
+            "statusMessage": "Personal lint..."
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/findings-lookup.py\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/scripts/log-tool-failure.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.agents/personal-lint/session-lint.sh\"",
+            "timeout": 60,
+            "statusMessage": "Personal lint..."
+          }
+        ]
+      }
+    ]
+  }
+}

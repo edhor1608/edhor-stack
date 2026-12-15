@@ -1,0 +1,9 @@
+{
+  "emil-design-eng": "Emil Kowalski's design engineering bar for UI polish: component details, motion decisions, and the small touches that make an interface feel right. Use when building, polishing, or judging how a UI looks, moves, or responds.",
+  "animate": "Build a web animation in the order that decides whether it feels right: whether to animate, purpose, tool, properties, curve and duration, interruption, exit. Use when adding or changing motion in a web UI. React Native and Expo motion is animate-expo.",
+  "animate-expo": "Animations in React Native and Expo: whether to animate, which thread, which properties, spring or timing, gesture hand-off, degradation; built with Reanimated, Gesture Handler, Expo Router and expo-haptics. Use for gestures, sheets, screen transitions, press feedback, haptics or stuttering motion in an Expo app. Web animation is animate.",
+  "review-animations": "Review animation and motion code against Emil Kowalski's craft bar. Flags by default; approval is earned. Use when explicitly asked to review motion in a diff or component.",
+  "break-ui": "Break a piece of UI with realistic worst-case data (long or unbreakable text, missing fields, zero or huge counts, non-Latin text, emoji, extreme numbers) behind a dev-only toggle, and report what broke with a fix for each. Use when verifying a UI change or stress-testing a component that renders real data.",
+  "animation-performance": "Keep web animations inside the frame budget: compositor-only properties, motion off a busy main thread, CSS vs WAAPI vs requestAnimationFrame, and finding why an animation drops frames. Use for janky or stuttering web motion.",
+  "pick-ui-library": "Pick the right library for a frontend need (numbers, OTP inputs, charts, command menus, virtualization, drag and drop, toasts, state, styling) from Emil Kowalski's curated list. Use when explicitly asked, or when animate says a component is needed instead of an animation."
+}

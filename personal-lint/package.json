@@ -1,0 +1,23 @@
+{
+  "name": "personal-lint",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "for f in rules/*.test.mjs anti-slop/rules/*.test.ts; do node \"$f\" || exit 1; done && ./session-lint.test.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "^1.80.0",
+    "eslint": "^10.6.0",
+    "oxlint": "^1.80.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "typescript-eslint": "^8.63.0"
+  }
+}

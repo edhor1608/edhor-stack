@@ -1,4 +1,4 @@
-name: Check skills
+name: Check stack
 on:
   pull_request:
   push:
@@ -15,14 +15,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run the example and install standalone skills
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run example and standalone skill checks
         run: |
           node examples/empty-selection.mjs
           node install.mjs "$RUNNER_TEMP/standalone"
-      - name: Build and verify the T3 Code port
+          node install.mjs "$RUNNER_TEMP/subset" --only reproduction,mutation-testing,diffview
+          bash skills/toolchain-preflight/scripts/preflight.test.sh
+          python3 skills/file-pr/evals/validate.py
+          python3 skills/technical-english/ste-check.py README.md
+      - name: Run hook test suites
+        run: |
+          python3 -m unittest discover -s hooks/git -p 'test_*.py' -v
+          python3 -m unittest discover -s hooks/shared -p 'test_*.py' -v
+          python3 -m unittest discover -s hooks/claude/tests -p 'test_*.py' -v
+          bash hooks/shared/test_sync_knowledge.sh
+      - name: Run personal-lint test suite
+        working-directory: personal-lint
+        run: |
+          npm ci
+          npm test
+      - name: Build and verify pstack and emil ports
         run: |
           git init -q pstack/plugins
-          pin=$(node -p "require('./pstack/upstream.json').commit")
-          git -C pstack/plugins fetch --depth=1 https://github.com/cursor/plugins.git "$pin"
+          pstack_pin=$(node -p "require('./pstack/upstream.json').commit")
+          git -C pstack/plugins fetch --depth=1 https://github.com/cursor/plugins.git "$pstack_pin"
           node pstack/build.mjs
-          node install.mjs "$RUNNER_TEMP/full" --with-pstack
+          git init -q emil/upstream
+          emil_pin=$(node -p "require('./emil/upstream.json').commit")
+          git -C emil/upstream fetch --depth=1 https://github.com/emilkowalski/skills.git "$emil_pin"
+          node emil/build.mjs
+          node install.mjs "$RUNNER_TEMP/full" --all

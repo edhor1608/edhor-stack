@@ -1,0 +1,549 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+
+  // Persönliche Lint-Regeln — nur für Claude-Edits, unabhängig von Repo-Configs.
+  // Regeln hier ergänzen/ändern; gilt sofort, kein Neustart nötig.
+  // jsPlugins-Pfad wird relativ zu DIESER Datei aufgelöst, nicht zum cwd.
+  "ignorePatterns": ["**/anti-slop/vendor/**"],
+  "jsPlugins": ["./oxlint-plugin.mjs", "./anti-slop/index.ts"],
+  "plugins": ["eslint", "unicorn", "typescript", "oxc", "import", "jsdoc", "promise", "react", "vitest"],
+  "globals": {
+    "setTimeout": "readonly",
+    "setInterval": "readonly",
+    "execScript": "readonly",
+    "window": "readonly",
+    "self": "readonly",
+    "global": "readonly"
+  },
+
+  // oxlint aktiviert per Default seine correctness-Regeln. Hier soll nur stehen,
+  // was unten explizit gelistet ist — sonst kommentiert der Hook Dinge, die
+  // Sache der Repo-Config sind. Explizite "rules" überstimmen das wieder.
+  "categories": {
+    "correctness": "off",
+    "perf": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+
+  "rules": {
+    // ---- Beispiel-Regeln, ersetz die durch deine eigenen ----
+    // Macht: verlangt strikte Gleichheitsvergleiche, außer in den sicheren smart-Fällen. Verhindert: unbeabsichtigte Typumwandlungen bei == und !=. Wirkt: in Gleichheitsvergleichen in JavaScript und TypeScript.
+    "eqeqeq": ["error", "smart"],
+    // Macht: verbietet debugger-Anweisungen. Verhindert: versehentlich eingecheckte Haltepunkte. Wirkt: in JavaScript- und TypeScript-Dateien.
+    "no-debugger": "error",
+    // Macht: markiert nie neu zugewiesene let-Bindings als const-Kandidaten. Verhindert: unnötig veränderlich wirkende Variablen. Wirkt: als Warnung in JavaScript und TypeScript.
+    "prefer-const": "warn",
+    // Macht: begrenzt die zyklomatische Komplexität auf 20. Verhindert: verzweigungsreiche und schwer prüfbare Funktionen. Wirkt: in Funktionen in JavaScript und TypeScript.
+    "complexity": ["error", 20],
+
+    // ---- Expliziter Oxlint-Default-Stand ----
+    // Nicht als Kategorie aktivieren: neue Oxlint-Releases dürfen die persönliche
+    // Policy nicht unbemerkt erweitern. no-debugger und prefer-as-const stehen
+    // bereits in den angrenzenden Abschnitten.
+    // Macht: verbietet direkte Array-Methoden auf dem arguments-Objekt. Verhindert: TypeErrors, weil arguments kein echtes Array ist. Wirkt: bei Methodenaufrufen auf arguments in JavaScript und TypeScript.
+    "oxc/bad-array-method-on-arguments": "error",
+    // Macht: prüft Vergleiche einzelner Zeichen gegen mehrstellige Strings. Verhindert: Vergleiche, die immer false ergeben. Wirkt: bei charAt, at und Indexzugriffen auf Strings.
+    "oxc/bad-char-at-comparison": "error",
+    // Macht: erkennt mathematisch geschriebene Vergleichsketten. Verhindert: falsche Logik durch linksassoziative JavaScript-Auswertung. Wirkt: in aufeinanderfolgenden Vergleichen in JavaScript und TypeScript.
+    "oxc/bad-comparison-sequence": "error",
+    // Macht: verlangt bei matchAll einen globalen regulären Ausdruck. Verhindert: TypeErrors durch RegExp ohne g-Flag. Wirkt: bei String.prototype.matchAll-Aufrufen.
+    "oxc/bad-match-all-arg": "error",
+    // Macht: prüft verschachtelte Math.min- und Math.max-Clamps auf korrekte Grenzreihenfolge. Verhindert: Clamp-Ausdrücke mit konstantem statt variablem Ergebnis. Wirkt: bei verschachtelten Math.min- und Math.max-Aufrufen.
+    "oxc/bad-min-max-func": "error",
+    // Macht: erkennt Identitätsvergleiche mit frisch erzeugten Objekt- oder Array-Literalen. Verhindert: Vergleiche, die wegen neuer Referenzen immer wahr oder falsch sind. Wirkt: in Objekt- und Array-Vergleichen in JavaScript und TypeScript.
+    "oxc/bad-object-literal-comparison": "error",
+    // Macht: verlangt bei replaceAll einen globalen regulären Ausdruck. Verhindert: TypeErrors durch RegExp ohne g-Flag. Wirkt: bei String.prototype.replaceAll-Aufrufen.
+    "oxc/bad-replace-all-arg": "error",
+    // Macht: erkennt Vergleiche mit statisch feststehendem Ergebnis. Verhindert: tote oder immer ausgeführte Zweige. Wirkt: in Vergleichen in JavaScript und TypeScript.
+    "oxc/const-comparisons": "error",
+    // Macht: erzwingt korrekte super-Aufrufe in abgeleiteten Konstruktoren. Verhindert: Laufzeitfehler beim Erzeugen von Klasseninstanzen. Wirkt: in Konstruktoren abgeleiteter JavaScript- und TypeScript-Klassen.
+    "eslint/constructor-super": "error",
+    // Macht: erkennt redundante Paare von Grenzvergleichen. Verhindert: widersprüchliche oder unnötig komplizierte Vergleichslogik. Wirkt: in logischen Ausdrücken mit zwei Vergleichen.
+    "oxc/double-comparisons": "error",
+    // Macht: erkennt Operatoren, deren Ergebnis einen Operanden vollständig verwirft. Verhindert: versehentlich konstante Rechen- und Bit-Ergebnisse. Wirkt: in arithmetischen und bitweisen Ausdrücken.
+    "oxc/erasing-op": "error",
+    // Macht: prüft, dass for-Zähler in Richtung Abbruchbedingung laufen. Verhindert: Endlosschleifen durch falsches Inkrement oder Dekrement. Wirkt: in klassischen for-Schleifen.
+    "eslint/for-direction": "error",
+    // Macht: verlangt einen Rückgabewert aus Gettern. Verhindert: unbeabsichtigte undefined-Lesezugriffe. Wirkt: in JavaScript- und TypeScript-Gettern.
+    "eslint/getter-return": "error",
+    // Macht: erkennt erzeugte, aber nicht geworfene Error-Objekte. Verhindert: lautlos ignorierte Fehlerpfade. Wirkt: bei Error-Konstruktionen in JavaScript und TypeScript.
+    "oxc/missing-throw": "error",
+    // Macht: verbietet async-Promise-Executors. Verhindert: verlorene Rejections und schwer nachvollziehbare Promise-Zustände. Wirkt: in new Promise-Aufrufen.
+    "eslint/no-async-promise-executor": "error",
+    // Macht: verbietet await direkt in Argumenten von Promise-Kombinatoren. Verhindert: unnötige Serialisierung eigentlich paralleler Arbeit. Wirkt: bei Promise.all, race, any und allSettled.
+    "unicorn/no-await-in-promise-methods": "error",
+    // Macht: verbietet arguments.caller und arguments.callee. Verhindert: Strict-Mode-Fehler und nicht optimierbaren Legacy-Code. Wirkt: bei arguments-Zugriffen in JavaScript und TypeScript.
+    "eslint/no-caller": "error",
+    // Macht: verbietet die Neuzuweisung deklarierter Klassen. Verhindert: versehentlich ersetzte Konstruktoren. Wirkt: bei Klassenbindungen in JavaScript und TypeScript.
+    "eslint/no-class-assign": "error",
+    // Macht: verlangt Object.is für Vergleiche mit -0. Verhindert: falsche Annahmen über die Unterscheidung von 0 und -0. Wirkt: in Vergleichen mit negativem Nullwert.
+    "eslint/no-compare-neg-zero": "error",
+    // Macht: verbietet Zuweisungen in Bedingungen. Verhindert: Vertipper von Vergleich zu Zuweisung. Wirkt: in if-, while-, do-while- und for-Bedingungen.
+    "eslint/no-cond-assign": "error",
+    // Macht: verbietet Neuzuweisungen an const-Bindings. Verhindert: Laufzeitfehler durch unveränderliche Variablen. Wirkt: bei const-Deklarationen in JavaScript und TypeScript.
+    "eslint/no-const-assign": "error",
+    // Macht: erkennt binäre und logische Ausdrücke mit konstantem Ergebnis. Verhindert: kaputte Guards und wirkungslose Fallbacks. Wirkt: in binären und logischen JavaScript- und TypeScript-Ausdrücken.
+    "eslint/no-constant-binary-expression": "error",
+    // Macht: verbietet statisch konstante Bedingungen. Verhindert: toten Kontrollfluss und unbeabsichtigte Endlosschleifen. Wirkt: in Kontrollflussbedingungen in JavaScript und TypeScript.
+    "eslint/no-constant-condition": "error",
+    // Macht: verbietet Steuerzeichen in regulären Ausdrücken. Verhindert: unsichtbare und unbeabsichtigte Regex-Treffer. Wirkt: in Regex-Literalen und RegExp-Konstruktoren.
+    "eslint/no-control-regex": "error",
+    // Macht: verbietet delete auf Bezeichnern. Verhindert: wirkungsloses oder ungültiges Löschen von Variablen. Wirkt: bei delete-Ausdrücken in JavaScript und TypeScript.
+    "eslint/no-delete-var": "error",
+    // Macht: verbietet doppelte Klassenelemente. Verhindert: lautlos überschriebene Methoden und Felder. Wirkt: in JavaScript- und TypeScript-Klassen.
+    "eslint/no-dupe-class-members": "error",
+    // Macht: erkennt bereits abgedeckte else-if-Bedingungen. Verhindert: unerreichbare Folge-Zweige. Wirkt: in if-else-if-Ketten.
+    "eslint/no-dupe-else-if": "error",
+    // Macht: verbietet doppelte Schlüssel in Objektliteralen. Verhindert: lautlos überschriebene Objektwerte. Wirkt: in JavaScript- und TypeScript-Objektliteralen.
+    "eslint/no-dupe-keys": "error",
+    // Macht: verbietet doppelte case-Werte. Verhindert: unerreichbare switch-Zweige. Wirkt: in switch-Anweisungen.
+    "eslint/no-duplicate-case": "error",
+    // Macht: verbietet gleiche Werte für mehrere Enum-Member. Verhindert: mehrdeutige Enum-Bedeutung und Reverse-Lookups. Wirkt: in TypeScript-Enums.
+    "typescript/no-duplicate-enum-values": "error",
+    // Macht: verbietet leere Zeichenklassen in regulären Ausdrücken. Verhindert: Regex-Muster, die niemals treffen. Wirkt: in Regex-Literalen und RegExp-Konstruktoren.
+    "eslint/no-empty-character-class": "error",
+    // Macht: verbietet Dateien ohne ausführbaren oder deklarativen Inhalt. Verhindert: vergessene Platzhalterdateien. Wirkt: in JavaScript- und TypeScript-Dateien.
+    "unicorn/no-empty-file": "error",
+    // Macht: verbietet leere Destrukturierungsmuster. Verhindert: wirkungslose Bindings und vergessene Felder. Wirkt: in Objekt- und Array-Destrukturierungen.
+    "eslint/no-empty-pattern": "error",
+    // Macht: verbietet leere statische Klassenblöcke. Verhindert: totes Gerüst ohne Verhalten. Wirkt: in JavaScript- und TypeScript-Klassen.
+    "eslint/no-empty-static-block": "error",
+    // Macht: verbietet eval. Verhindert: Code-Injection und undurchsichtige dynamische Scopes. Wirkt: bei eval-Aufrufen in JavaScript und TypeScript.
+    "eslint/no-eval": "error",
+    // Macht: verbietet die Neuzuweisung gefangener Fehler. Verhindert: den Verlust des ursprünglichen Fehlers. Wirkt: in catch-Blöcken.
+    "eslint/no-ex-assign": "error",
+    // Macht: entfernt redundante Boolean-Konvertierungen in booleschen Kontexten. Verhindert: rauschende Bedingungen ohne zusätzliche Sicherheit. Wirkt: bei Boolean und doppeltem Negieren in Bedingungen.
+    "eslint/no-extra-boolean-cast": "error",
+    // Macht: verbietet doppelte oder redundante Non-Null-Assertions. Verhindert: irreführende zusätzliche Typgarantien. Wirkt: bei TypeScript-Non-Null-Assertions.
+    "typescript/no-extra-non-null-assertion": "error",
+    // Macht: verbietet die Neuzuweisung deklarierter Funktionen. Verhindert: versehentlich ersetzte Implementierungen. Wirkt: bei Funktionsbindungen in JavaScript und TypeScript.
+    "eslint/no-func-assign": "error",
+    // Macht: verbietet Zuweisungen an schreibgeschützte globale Werte. Verhindert: beschädigte Laufzeit- und Umgebungsobjekte. Wirkt: bei bekannten Globals in JavaScript und TypeScript.
+    "eslint/no-global-assign": "error",
+    // Macht: verbietet String-Code in Timer- und ähnlichen APIs. Verhindert: indirekte Code-Injection wie bei eval. Wirkt: bei dynamisch ausführenden JavaScript-APIs.
+    "eslint/no-implied-eval": "error",
+    // Macht: verbietet Änderungen an importierten Bindings. Verhindert: ungültige Mutation schreibgeschützter Modulwerte. Wirkt: in ES-Modulen.
+    "eslint/no-import-assign": "error",
+    // Macht: prüft widersprüchliche oder ungültige fetch-Optionen. Verhindert: zur Laufzeit abgewiesene Requests. Wirkt: bei fetch-Aufrufen in JavaScript und TypeScript.
+    "unicorn/no-invalid-fetch-options": "error",
+    // Macht: prüft Muster und Flags von RegExp-Konstruktoren. Verhindert: SyntaxErrors beim Erzeugen regulärer Ausdrücke. Wirkt: bei new RegExp und RegExp-Aufrufen.
+    "eslint/no-invalid-regexp": "error",
+    // Macht: prüft, dass removeEventListener denselben Listener und kompatible Optionen erhält. Verhindert: nicht entfernte und dadurch leckende Event-Listener. Wirkt: bei DOM-Event-Listener-APIs.
+    "unicorn/no-invalid-remove-event-listener": "error",
+    // Macht: verbietet ungewöhnliche unsichtbare Leerzeichen. Verhindert: schwer sichtbare Syntax- und Textfehler. Wirkt: in JavaScript- und TypeScript-Quelltext.
+    "eslint/no-irregular-whitespace": "error",
+    // Macht: verbietet die veraltete __iterator__-Eigenschaft. Verhindert: nicht standardkonformes Legacy-Verhalten. Wirkt: bei Member-Zugriffen in JavaScript und TypeScript.
+    "eslint/no-iterator": "error",
+    // Macht: verbietet ungenaue numerische Literale. Verhindert: lautlos gerundete Zahlenwerte. Wirkt: bei Zahlenliteralen in JavaScript und TypeScript.
+    "eslint/no-loss-of-precision": "error",
+    // Macht: erkennt irreführende Unicode-Zeichenklassen. Verhindert: falsche Treffer bei Surrogaten und kombinierten Zeichen. Wirkt: in regulären Ausdrücken.
+    "eslint/no-misleading-character-class": "error",
+    // Macht: verbietet verwechslungsanfällige new-Signaturen in Interfaces und Klassen. Verhindert: nicht erfüllbare Konstruktionsverträge. Wirkt: in TypeScript-Typdeklarationen.
+    "typescript/no-misused-new": "error",
+    // Macht: verbietet den mehrdeutigen Array-Konstruktor. Verhindert: Verwechslungen von Länge und einzelnem Element. Wirkt: bei Array-Konstruktionen in JavaScript und TypeScript.
+    "unicorn/no-new-array": "error",
+    // Macht: verbietet new bei nicht konstruierbaren Built-ins. Verhindert: TypeErrors zur Laufzeit. Wirkt: bei Built-in-Konstruktionen in JavaScript und TypeScript.
+    "eslint/no-new-native-nonconstructor": "error",
+    // Macht: verbietet Non-Null-Assertions direkt nach optionalem Chaining. Verhindert: das Wegbehaupten eines tatsächlich möglichen undefined. Wirkt: bei optionalen TypeScript-Zugriffen.
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    // Macht: verbietet mehrdeutige dezimale Escape-Sequenzen. Verhindert: unbeabsichtigte Legacy- oder Oktalinterpretation. Wirkt: in JavaScript- und TypeScript-Strings.
+    "eslint/no-nonoctal-decimal-escape": "error",
+    // Macht: verbietet Aufrufe nicht aufrufbarer Built-in-Objekte wie Math und JSON. Verhindert: TypeErrors zur Laufzeit. Wirkt: bei Built-in-Aufrufen in JavaScript und TypeScript.
+    "eslint/no-obj-calls": "error",
+    // Macht: verbietet Selbstzuweisungen. Verhindert: wirkungslose Updates und vertauschte Variablennamen. Wirkt: bei Zuweisungen in JavaScript und TypeScript.
+    "eslint/no-self-assign": "error",
+    // Macht: verbietet Rückgabewerte aus Settern. Verhindert: irreführende, vom Aufrufer nie verwendete Ergebnisse. Wirkt: in JavaScript- und TypeScript-Settern.
+    "eslint/no-setter-return": "error",
+    // Macht: verbietet das Überschatten von undefined, NaN, Infinity und ähnlichen Namen. Verhindert: irreführende Bedeutungen eingebauter Werte. Wirkt: bei Deklarationen in JavaScript und TypeScript.
+    "eslint/no-shadow-restricted-names": "error",
+    // Macht: verbietet Promise-Kombinatoren mit nur einem Element. Verhindert: wirkungsloses Promise.all-, race-, any- oder allSettled-Gerüst. Wirkt: bei Promise-Kombinatoren in JavaScript und TypeScript.
+    "unicorn/no-single-promise-in-promise-methods": "error",
+    // Macht: verbietet Löcher in Array-Literalen. Verhindert: überraschendes Index- und Iterationsverhalten. Wirkt: in JavaScript- und TypeScript-Arrays.
+    "eslint/no-sparse-arrays": "error",
+    // Macht: verbietet selbst definierte then-Eigenschaften. Verhindert: unbeabsichtigte Promise-Assimilation eigener Objekte. Wirkt: bei Objekt- und Klassenelementen in JavaScript und TypeScript.
+    "unicorn/no-thenable": "error",
+    // Macht: verbietet Aliase wie self oder that für this. Verhindert: veraltete und unnötige Indirektion. Wirkt: in TypeScript-Funktionen und -Methoden.
+    "typescript/no-this-alias": "error",
+    // Macht: verbietet this- und super-Zugriffe vor super(). Verhindert: Laufzeitfehler in abgeleiteten Konstruktoren. Wirkt: in abgeleiteten JavaScript- und TypeScript-Klassen.
+    "eslint/no-this-before-super": "error",
+    // Macht: erkennt gelesene Variablen, denen nie ein Wert zugewiesen wird. Verhindert: unbeabsichtigte undefined-Werte. Wirkt: bei let- und var-Bindings in JavaScript und TypeScript.
+    "eslint/no-unassigned-vars": "error",
+    // Macht: verbietet await auf Werten, deren Warten nichts bewirkt. Verhindert: unnötige asynchrone Übergänge und irreführende Sequenzierung. Wirkt: in async-Funktionen in JavaScript und TypeScript.
+    "unicorn/no-unnecessary-await": "error",
+    // Macht: verbietet erneute Zuweisungen bereits initialisierter Parameter-Properties. Verhindert: doppelte und widersprüchliche Konstruktorinitialisierung. Wirkt: in TypeScript-Konstruktoren.
+    "typescript/no-unnecessary-parameter-property-assignment": "error",
+    // Macht: verbietet Code nach sicher beendendem Kontrollfluss. Verhindert: toten und nie ausgeführten Code. Wirkt: in JavaScript- und TypeScript-Funktionen und -Blöcken.
+    "eslint/no-unreachable": "error",
+    // Macht: verbietet unsicheres Zusammenführen von Klassen und Interfaces. Verhindert: Abweichungen zwischen Laufzeitobjekt und deklariertem Typ. Wirkt: bei TypeScript-Deklarations-Merging.
+    "typescript/no-unsafe-declaration-merging": "error",
+    // Macht: verbietet return, throw, break und continue in finally. Verhindert: überschriebene Rückgaben und verschluckte Fehler. Wirkt: in finally-Blöcken.
+    "eslint/no-unsafe-finally": "error",
+    // Macht: erkennt falsch geklammerte Negation vor in und instanceof. Verhindert: das Negieren des falschen Operanden. Wirkt: in negierten Vergleichsausdrücken.
+    "eslint/no-unsafe-negation": "error",
+    // Macht: verbietet optionales Chaining, wenn anschließende Operationen undefined nicht vertragen. Verhindert: TypeErrors trotz scheinbar sicherem optionalen Zugriff. Wirkt: bei optionalen Ketten in JavaScript und TypeScript.
+    "eslint/no-unsafe-optional-chaining": "error",
+    // Macht: verlangt einen erkennbaren Effekt von Ausdrucksanweisungen. Verhindert: vergessene Funktionsaufrufe und wirkungslose Ausdrücke. Wirkt: in JavaScript- und TypeScript-Anweisungen.
+    "eslint/no-unused-expressions": "error",
+    // Macht: verbietet nicht verwendete Labels. Verhindert: tote Labels und falsch benannte Sprungziele. Wirkt: bei gelabelten Anweisungen.
+    "eslint/no-unused-labels": "error",
+    // Macht: verbietet ungenutzte private Klassenelemente. Verhindert: toten internen Klassencode. Wirkt: bei privaten Feldern und Methoden in JavaScript und TypeScript.
+    "eslint/no-unused-private-class-members": "error",
+    // Macht: verbietet ungenutzte Deklarationen, Importe und Parameter. Verhindert: tote Bindings und zurückgelassenen Code. Wirkt: in JavaScript- und TypeScript-Dateien.
+    "eslint/no-unused-vars": "error",
+    // Macht: erkennt Regex-Rückreferenzen, die keinen erfassten Text treffen können. Verhindert: defekte reguläre Ausdrücke. Wirkt: in Regex-Literalen und RegExp-Konstruktoren.
+    "eslint/no-useless-backreference": "error",
+    // Macht: verbietet catch-Blöcke, die Fehler unverändert weiterwerfen. Verhindert: redundante Fehler-Wrapper ohne Verhalten. Wirkt: in try-catch-Anweisungen.
+    "eslint/no-useless-catch": "error",
+    // Macht: verbietet überflüssige leere export-Deklarationen. Verhindert: künstliche Modulmarker ohne Effekt. Wirkt: in TypeScript-Modulen.
+    "typescript/no-useless-empty-export": "error",
+    // Macht: verbietet unnötige Escape-Zeichen. Verhindert: rauschende und irreführende Strings oder Regex. Wirkt: in Strings, Templates und regulären Ausdrücken.
+    "eslint/no-useless-escape": "error",
+    // Macht: verbietet nullische Fallbacks, die beim Spread nichts ändern. Verhindert: defensives Gerüst ohne Laufzeitnutzen. Wirkt: bei Objekt- und Array-Spreads in JavaScript und TypeScript.
+    "unicorn/no-useless-fallback-in-spread": "error",
+    // Macht: verbietet redundante Längenprüfungen vor bereits aussagekräftigen Operationen. Verhindert: doppelte Bedingungen und Slop. Wirkt: bei Array- und String-Operationen.
+    "unicorn/no-useless-length-check": "error",
+    // Macht: verbietet Umbenennungen auf denselben Namen. Verhindert: rauschende Import-, Export- und Destrukturierungssyntax. Wirkt: in Modulen und Destrukturierungen.
+    "eslint/no-useless-rename": "error",
+    // Macht: verbietet Spreads, die Struktur oder Wert nicht sinnvoll ändern. Verhindert: unnötige Kopien und Syntaxrauschen. Wirkt: bei Objekt-, Array- und Argument-Spreads.
+    "unicorn/no-useless-spread": "error",
+    // Macht: verbietet with-Anweisungen. Verhindert: dynamische und mehrdeutige Namensauflösung. Wirkt: in JavaScript- und TypeScript-Code.
+    "eslint/no-with": "error",
+    // Macht: verlangt primitive Typen statt String, Number, Boolean, Symbol und BigInt. Verhindert: Verwechslungen mit boxed Object-Typen. Wirkt: in TypeScript-Typannotationen.
+    "typescript/no-wrapper-object-types": "error",
+    // Macht: prüft statisch bekannte Zahlenargumente gegen die gültigen Bereiche eingebauter APIs. Verhindert: Laufzeitfehler und wirkungslose Werte außerhalb erlaubter Grenzen. Wirkt: bei numerischen Built-in-Aufrufen.
+    "oxc/number-arg-out-of-range": "error",
+    // Macht: erkennt Parameter und Bindings, die nur rekursiv weitergereicht werden. Verhindert: scheinbare Eingaben ohne Einfluss auf das Ergebnis. Wirkt: in rekursiven JavaScript- und TypeScript-Funktionen.
+    "oxc/only-used-in-recursion": "error",
+    // Macht: verlangt namespace statt des veralteten module-Schlüsselworts für interne Module. Verhindert: uneinheitliche historische TypeScript-Syntax. Wirkt: in internen TypeScript-Modulen.
+    "typescript/prefer-namespace-keyword": "error",
+    // Macht: verlangt Set.size statt einer Array-Konvertierung. Verhindert: unnötige Allokationen für eine Größenabfrage. Wirkt: bei Set-Größenprüfungen.
+    "unicorn/prefer-set-size": "error",
+    // Macht: verlangt startsWith oder endsWith für Präfix- und Suffixprüfungen. Verhindert: fehleranfällige Index- und Slice-Grenzlogik. Wirkt: bei String-Präfix- und Suffixvergleichen.
+    "unicorn/prefer-string-starts-ends-with": "error",
+    // Macht: verlangt mindestens ein yield in Generatorfunktionen. Verhindert: Generator-Syntax für normale Funktionen ohne Generatorverhalten. Wirkt: in JavaScript- und TypeScript-Generatoren.
+    "eslint/require-yield": "error",
+    // Macht: begrenzt Triple-Slash-Referenzen und bevorzugt Modulimporte. Verhindert: versteckte oder veraltete TypeScript-Abhängigkeiten. Wirkt: bei TypeScript-Triple-Slash-Direktiven.
+    "typescript/triple-slash-reference": "error",
+    // Macht: erkennt Array-Callbacks, die eine Funktion nur referenzieren statt sie aufzurufen. Verhindert: wirkungsloses map-, filter- oder ähnliches Callback-Verhalten. Wirkt: in Callbacks von JavaScript-Arraymethoden.
+    "oxc/uninvoked-array-callback": "error",
+    // Macht: verlangt Number.isNaN oder isNaN für NaN-Prüfungen. Verhindert: Vergleiche mit NaN, die nie wie erwartet treffen. Wirkt: in NaN-Vergleichen in JavaScript und TypeScript.
+    "eslint/use-isnan": "error",
+    // Macht: beschränkt typeof-Vergleiche auf gültige Ergebnisstrings. Verhindert: unmögliche und daher tote Typ-Guards. Wirkt: bei typeof-Vergleichen.
+    "eslint/valid-typeof": "error",
+
+    // Zusätzliche eindeutige Fehler und typische Agenten-Slop-Muster.
+    // Macht: verlangt passende Rückgaben aus wertproduzierenden Array-Callbacks. Verhindert: undefined-Ergebnisse und vertauschte forEach-Absicht. Wirkt: bei Callbacks von Arraymethoden.
+    "eslint/array-callback-return": "error",
+    // Macht: verlangt Blöcke um lexikalische Deklarationen in case-Zweigen. Verhindert: TDZ- und Scope-Überraschungen zwischen switch-Zweigen. Wirkt: in switch-Anweisungen.
+    "eslint/no-case-declarations": "error",
+    // Macht: verbietet unerlaubte oder irreführende Rückgabewerte aus Konstruktoren. Verhindert: ignorierte primitive Ergebnisse und ersetzte Instanzen. Wirkt: in JavaScript- und TypeScript-Konstruktoren.
+    "eslint/no-constructor-return": "error",
+    // Macht: verbietet leere Blöcke außer catch; dort prüft personal/no-empty-catch-without-reason die Begründung. Verhindert: wirkungsloses Kontrollflussgerüst ohne doppelte catch-Diagnosen. Wirkt: in JavaScript- und TypeScript-Blöcken.
+    "eslint/no-empty": ["error", { "allowEmptyCatch": true }],
+    // Macht: verbietet Änderungen an eingebauten Prototypen. Verhindert: globale Seiteneffekte und inkompatibles Laufzeitverhalten. Wirkt: bei Built-in-Objekten in JavaScript und TypeScript.
+    "eslint/no-extend-native": "error",
+    // Macht: verlangt explizit markierte switch-Fallthroughs. Verhindert: unbeabsichtigte Ausführung des nächsten case-Zweigs. Wirkt: in switch-Anweisungen.
+    "eslint/no-fallthrough": "error",
+    // Macht: verbietet problematische Funktionsdefinitionen in Schleifen. Verhindert: Closures über später veränderte Schleifenvariablen. Wirkt: in JavaScript- und TypeScript-Schleifen.
+    "eslint/no-loop-func": "error",
+    // Macht: verbietet den Function-Konstruktor. Verhindert: dynamische Code-Injection und eval-ähnliches Verhalten. Wirkt: bei Function-Konstruktionen.
+    "eslint/no-new-func": "error",
+    // Macht: verbietet new Boolean, new Number und new String. Verhindert: Truthiness- und Gleichheitsfehler durch Wrapperobjekte. Wirkt: bei primitiven Wrapper-Konstruktionen.
+    "eslint/no-new-wrappers": "error",
+    // Macht: verbietet Rückgabewerte aus Promise-Executors. Verhindert: irreführende Werte oder Cleanup-Funktionen, die Promise ignoriert. Wirkt: in new Promise-Executors.
+    "eslint/no-promise-executor-return": "error",
+    // Macht: verlangt sichere Aufrufe von Object.prototype-Methoden. Verhindert: Fehler durch überschriebene oder fehlende hasOwnProperty-ähnliche Methoden. Wirkt: bei Methodenaufrufen auf beliebigen Objekten.
+    "eslint/no-prototype-builtins": "error",
+    // Macht: verbietet erneute Deklarationen im selben Scope. Verhindert: überschriebene und widersprüchliche Bindings. Wirkt: in JavaScript- und TypeScript-Scopes.
+    "eslint/no-redeclare": "error",
+    // Macht: verbietet Zuweisungen als Rückgabeausdruck. Verhindert: versteckte Mutation und =-statt-==-Fehler. Wirkt: in return-Anweisungen und knappen Arrow-Callbacks.
+    "eslint/no-return-assign": "error",
+    // Macht: verbietet Vergleiche eines Werts mit sich selbst. Verhindert: konstante Bedingungen und vertauschte Vergleichsseiten. Wirkt: in JavaScript- und TypeScript-Vergleichen.
+    "eslint/no-self-compare": "error",
+    // Macht: erkennt Template-Platzhalter in normalen Strings. Verhindert: versehentlich nicht interpolierte ${...}-Ausdrücke. Wirkt: in Stringliteralen.
+    "eslint/no-template-curly-in-string": "error",
+    // Macht: erkennt Schleifen, die sicher nach dem ersten Durchlauf enden. Verhindert: vorgetäuschte Wiederholung und unnötigen Kontrollfluss. Wirkt: in JavaScript- und TypeScript-Schleifen.
+    "eslint/no-unreachable-loop": "error",
+    // Macht: erkennt Zuweisungen, deren Wert vor dem Lesen überschrieben wird. Verhindert: tote Zustandsänderungen und Slop. Wirkt: bei Zuweisungen in JavaScript und TypeScript.
+    "eslint/no-useless-assignment": "error",
+    // Macht: verbietet call oder apply, wenn ein direkter Aufruf identisch wäre. Verhindert: unnötige dynamische Aufrufsyntax. Wirkt: bei Function.call- und Function.apply-Aufrufen.
+    "eslint/no-useless-call": "error",
+    // Macht: verbietet berechnete Syntax für statische Property-Namen. Verhindert: rauschende und irreführende Objekt- oder Klassenschlüssel. Wirkt: bei Objekt- und Klassenelementen.
+    "eslint/no-useless-computed-key": "error",
+    // Macht: verbietet die Verkettung benachbarter Literale. Verhindert: fragmentierte Konstanten und unnötige Laufzeitsyntax. Wirkt: in String- und Template-Ausdrücken.
+    "eslint/no-useless-concat": "error",
+    // Macht: verbietet leere oder nur weiterleitende Konstruktoren. Verhindert: Klassenboilerplate ohne eigenes Verhalten. Wirkt: in JavaScript- und TypeScript-Klassen.
+    "eslint/no-useless-constructor": "error",
+    // Macht: verbietet redundante leere return-Anweisungen. Verhindert: Kontrollflusszeremonie ohne Effekt. Wirkt: in JavaScript- und TypeScript-Funktionen.
+    "eslint/no-useless-return": "error",
+    // Macht: verlangt beim Wrappen eines gefangenen Fehlers dessen cause. Verhindert: den Verlust von Ursprungsfehler und Stack-Kontext. Wirkt: in catch-Blöcken mit neu erzeugten Fehlern.
+    "eslint/preserve-caught-error": "error",
+    // Macht: erkennt falsch refaktorierte zusammengesetzte Zuweisungen. Verhindert: verdoppelte Operanden und Rechenfehler nach einem Assign-Op-Umbau. Wirkt: bei Zuweisungsausdrücken.
+    "oxc/misrefactored-assign-op": "error",
+    // Macht: verbietet das wiederholte Kopieren eines Akkumulators per Spread. Verhindert: quadratische Laufzeit und Allokationen in Schleifen oder reduce. Wirkt: bei akkumulierenden Objekt- und Array-Spreads.
+    "oxc/no-accumulating-spread": "error",
+    // Macht: verbietet Array.fill mit demselben Objekt- oder Arraywert. Verhindert: gemeinsam mutierte Elemente durch geteilte Referenzen. Wirkt: bei Array.prototype.fill-Aufrufen.
+    "unicorn/no-array-fill-with-reference-type": "error",
+    // Macht: verbietet redundantes Promise.resolve oder Promise.reject in Promise-Flows. Verhindert: verschleierten und unnötig verschachtelten Promise-Kontrollfluss. Wirkt: in Promise-Ketten und async-Funktionen.
+    "unicorn/no-useless-promise-resolve-reject": "error",
+    // Macht: erkennt mehrfaches resolve oder reject desselben Promise. Verhindert: ignorierte oder widersprüchliche Abschlussversuche. Wirkt: in Promise-Executors.
+    "promise/no-multiple-resolved": "error",
+    // Macht: verlangt eine gemeinsame Importdeklaration pro Modulquelle. Verhindert: gesplittete und doppelte Imports. Wirkt: in ES-Modulen.
+    "import/no-duplicates": "error",
+    // Macht: verbietet leere benannte Import- und Exportblöcke. Verhindert: wirkungslose Moduldeklarationen. Wirkt: in ES-Modulen.
+    "import/no-empty-named-blocks": "error",
+    // Macht: verbietet leere JSDoc-Blöcke. Verhindert: Dokumentationsplatzhalter ohne Information. Wirkt: in JSDoc-Kommentaren in JavaScript und TypeScript.
+    "jsdoc/no-blank-blocks": "error",
+
+    // ---- Direkter Code statt Slop-Abstraktionen ----
+    // Macht: verbietet bind, wenn ein direkter Aufruf dieselbe Bindung ausdrückt. Verhindert: unnötige dynamische Aufrufgerüste. Wirkt: bei Function.bind-Aufrufen.
+    "eslint/no-extra-bind": "error",
+    // Macht: verlangt Arrayliterale statt des mehrdeutigen Array-Konstruktors. Verhindert: Boilerplate und Verwechslungen zwischen Länge und Inhalt. Wirkt: bei Array-Konstruktionen.
+    "eslint/no-array-constructor": "error",
+    // Macht: verlangt Objektliterale statt new Object. Verhindert: unnötige Konstruktorzeremonie ohne anderes Verhalten. Wirkt: bei Object-Konstruktionen.
+    "eslint/no-object-constructor": "error",
+    // Macht: ersetzt Erzeugen-und-sofort-Mutieren durch direkte Initialisierung. Verhindert: unnötige Zwischenzustände und auseinandergezogene Wertkonstruktion. Wirkt: bei direkt nach der Deklaration mutierten Objekten und Arrays.
+    "unicorn/no-immediate-mutation": "error",
+    // Macht: verlangt destrukturierte Defaults statt eines ganzen Objekt-Defaults. Verhindert: dass ein partielles Options-Objekt andere Defaultfelder vollständig verdrängt. Wirkt: bei Objekt-Defaultparametern.
+    "unicorn/no-object-as-default-parameter": "error",
+    // Macht: entfernt explizites undefined, wenn JavaScript es ohnehin liefert. Verhindert: leere Signale und unnötige Rückgabezeremonie. Wirkt: bei Variablen, Parametern und returns mit undefined.
+    "unicorn/no-useless-undefined": "error",
+    // Macht: entfernt switch-Zweige, die exakt dem default-Zweig entsprechen. Verhindert: kopierten Kontrollfluss ohne eigene Bedeutung. Wirkt: in switch-Anweisungen.
+    "unicorn/no-useless-switch-case": "error",
+    // Macht: verlangt includes statt indexOf-Vergleichen. Verhindert: fehleranfällige Existenzprüfungen mit magischen Indexwerten. Wirkt: bei Arrays und Strings in JavaScript und TypeScript.
+    "unicorn/prefer-includes": "error",
+
+    // ---- Kontrollfluss und Größenlimits ----
+    // Macht: entfernt else-Zweige nach einem sicheren return. Verhindert: unnötig verschachtelten Kontrollfluss. Wirkt: in JavaScript- und TypeScript-Funktionen.
+    "eslint/no-else-return": "error",
+    // Macht: führt ein einzelnes if im else-Zweig mit der äußeren Bedingung zusammen. Verhindert: Treppen aus vermeidbarer Verschachtelung. Wirkt: in if-else-Ketten.
+    "eslint/no-lonely-if": "error",
+    // Macht: verbietet verschachtelte ternäre Ausdrücke. Verhindert: kompakte, aber schwer prüfbare Entscheidungsbäume. Wirkt: in JavaScript- und TypeScript-Ausdrücken.
+    "unicorn/no-nested-ternary": "error",
+    // Macht: erkennt identischen Code an mehreren Kontrollflusszweigen. Verhindert: Copy-paste-Zweige und versteckte gemeinsame Nacharbeit. Wirkt: in if-else- und switch-Strukturen.
+    "oxc/branches-sharing-code": "error",
+    // Macht: warnt, wenn Schleifen ihre Abbruchbedingung nicht selbst verändern. Verhindert: versehentliche Endlosschleifen, ohne extern gesteuerte Polling- und Cancellation-Schleifen zu blockieren. Wirkt: als Warnung in while-, do-while- und for-Schleifen.
+    "eslint/no-unmodified-loop-condition": "warn",
+    // Macht: begrenzt verschachtelte Funktionsaufrufe. Verhindert: unlesbare Aufrufpyramiden ohne benannte Zwischenergebnisse. Wirkt: als Warnung in JavaScript- und TypeScript-Ausdrücken.
+    "unicorn/max-nested-calls": ["warn", { "max": 4 }],
+    // Macht: begrenzt Kontrollflussverschachtelung auf vier Ebenen. Verhindert: Spaghetti-Pfade, die lokal nicht mehr überblickbar sind. Wirkt: als Warnung in Funktionen.
+    "eslint/max-depth": ["warn", 4],
+    // Macht: markiert Dateien über 500 inhaltlichen Zeilen. Verhindert: Catch-all-Dateien ohne klaren Besitzer. Wirkt: als Warnung ohne Leer- und Kommentarzeilen.
+    "eslint/max-lines": ["warn", { "max": 500, "skipBlankLines": true, "skipComments": true }],
+    // Macht: markiert Funktionen über 200 inhaltlichen Zeilen. Verhindert: zusammengewachsene Abläufe mit mehreren Verantwortungen. Wirkt: als Warnung ohne Leer- und Kommentarzeilen.
+    "eslint/max-lines-per-function": ["warn", { "max": 200, "skipBlankLines": true, "skipComments": true }],
+    // Macht: begrenzt verschachtelte Callbacks auf vier Ebenen. Verhindert: schwer nachvollziehbare asynchrone und Event-getriebene Pyramiden. Wirkt: als Warnung in Funktionen.
+    "eslint/max-nested-callbacks": ["warn", 4],
+    // Macht: markiert Funktionen mit mehr als vier Parametern. Verhindert: versteckte Options-Bags und schwer merkbare Aufrufverträge. Wirkt: als Warnung in Funktionen.
+    "eslint/max-params": ["warn", 4],
+    // Macht: markiert Funktionen mit mehr als 30 Anweisungen. Verhindert: lange imperative Abläufe, die mehrere Entscheidungen vermischen. Wirkt: als Warnung in Funktionen.
+    "eslint/max-statements": ["warn", 30],
+
+    // ---- Module und Fehlergrenzen ----
+    // Macht: verbietet zyklische Imports. Verhindert: reihenfolgeabhängige Initialisierung und schwer isolierbare Domänengrenzen. Wirkt: in auflösbaren ES-Modulgraphen.
+    "import/no-cycle": "error",
+    // Macht: verbietet den Import einer Datei durch sich selbst. Verhindert: kaputte Re-Export- und Alias-Schleifen. Wirkt: in ES-Modulen.
+    "import/no-self-import": "error",
+    // Macht: verbietet veränderliche exportierte Bindings. Verhindert: Modulzustand, dessen Besitzer und Änderungszeitpunkt unklar sind. Wirkt: bei exportiertem let und var.
+    "import/no-mutable-exports": "error",
+    // Macht: verbietet this in frei exportierten Funktionen. Verhindert: APIs, deren Verhalten von einer versteckten Aufrufbindung abhängt. Wirkt: in exportierten Funktionsdeklarationen.
+    "oxc/no-this-in-exported-function": "error",
+    // Macht: verlangt einen Namen vor einem default export. Verhindert: anonyme öffentliche Werte mit schlechteren Stacks und Suchpfaden. Wirkt: bei anonymen default-exportierten Funktionen und Klassen.
+    "unicorn/no-anonymous-default-export": "error",
+    // Macht: verbietet Rückgabewerte aus Promise-finally-Callbacks. Verhindert: irreführende Werte, die den Promise-Ausgang nicht verändern. Wirkt: bei Promise.prototype.finally.
+    "promise/no-return-in-finally": "error",
+    // Macht: verbietet verschachtelte then-Ketten. Verhindert: Promise-Pyramiden statt flachem async-Kontrollfluss. Wirkt: bei Promise-Callbacks.
+    "promise/no-nesting": "error",
+
+    // ---- Vitest: Verhalten statt Testgerüst ----
+    // Projektabhängige Testformen bleiben Warnungen; echte ungültige oder fokussierte Tests blockieren.
+    "vitest/no-conditional-tests": "warn",
+    "vitest/no-conditional-expect": "warn",
+    "vitest/expect-expect": "warn",
+    "vitest/no-focused-tests": "error",
+    "vitest/no-commented-out-tests": "warn",
+    "vitest/no-large-snapshots": "warn",
+    "vitest/no-duplicate-hooks": "error",
+    "vitest/no-standalone-expect": "error",
+    "vitest/no-test-return-statement": "error",
+    "vitest/no-unneeded-async-expect-function": "error",
+    "vitest/valid-describe-callback": "error",
+    "vitest/valid-expect": "error",
+    "vitest/valid-expect-in-promise": "error",
+    "vitest/valid-title": "error",
+    "vitest/require-to-throw-message": "error",
+
+    // ---- React: sichere Compiler-Invarianten blockieren, heuristische Regeln warnen ----
+    // Macht: prüft Hook-Aufrufe mit den React-Compiler-Regeln. Verhindert: bedingte, verschachtelte oder als normale Werte verwendete Hooks. Wirkt: in React-Komponenten und Custom Hooks.
+    "react/hooks": "error",
+    // Macht: verbietet Mutation von Props, State und anderen unveränderlichen React-Werten. Verhindert: versteckte gemeinsame Zustandsänderungen. Wirkt: in React-Komponenten und Custom Hooks.
+    "react/immutability": "warn",
+    // Macht: verbietet synchrones setState in Effects. Verhindert: kaskadierende Render-Zyklen und State-Effect-Ketten. Wirkt: in React-Effects.
+    "react/set-state-in-effect": "warn",
+    // Macht: verlangt stabile Komponentendefinitionen außerhalb des Render-Pfads. Verhindert: Remounts und verlorenen lokalen State durch neue Komponententypen pro Render. Wirkt: in React-Komponenten.
+    "react/static-components": "error",
+    // Macht: verbietet unbedingte State-Updates während des Renderns. Verhindert: zwangsläufige Render-Schleifen. Wirkt: in React-Komponenten.
+    "react/set-state-in-render": "error",
+    // Macht: verlangt die Verwendung des Ergebnisses memoarisierender APIs. Verhindert: wirkungslose useMemo-Aufrufe. Wirkt: in React-Komponenten und Hooks.
+    "react/use-memo": "error",
+    // Macht: verbietet useMemo ohne verwendeten Rückgabewert. Verhindert: als Effect missbrauchte Memoarisierung. Wirkt: in React-Komponenten und Hooks.
+    "react/void-use-memo": "error",
+    // Macht: erkennt Komponentendefinitionen im Render-Pfad. Verhindert: Remounts und verlorenen lokalen State; Render-Props bleiben projektspezifisch. Wirkt: als Warnung in React-Komponenten.
+    "react/no-unstable-nested-components": "warn",
+    // Macht: erkennt aus Props oder anderem State abgeleiteten State in Effects. Verhindert: doppelte Wahrheiten und zusätzliche Render-Zyklen. Wirkt: als Warnung in React-Effects.
+    "react/no-deriving-state-in-effects": "warn",
+    // Macht: erkennt nicht-deterministische oder seiteneffektbehaftete Arbeit beim Rendern. Verhindert: Komponenten mit vom Renderzeitpunkt abhängigen Ergebnissen. Wirkt: als Warnung in React-Komponenten.
+    "react/purity": "warn",
+    // Macht: warnt vor bei jedem Render neu erzeugten Context-Werten. Verhindert: unnötige Re-Renders aller Consumer. Wirkt: bei React-Context-Providern.
+    "react/jsx-no-constructed-context-values": "warn",
+    // Macht: warnt vor pro Render neu erzeugten Objekt-, Array- oder Funktionsdefaults für Props. Verhindert: instabile Referenzen ohne React Compiler. Wirkt: bei destrukturierten React-Props.
+    "react/no-object-type-as-default-prop": "warn",
+    // Macht: warnt vor Arrayindizes als React-Key. Verhindert: falsch wiederverwendeten State nach Einfügen, Löschen oder Sortieren. Wirkt: in JSX-Listen.
+    "react/no-array-index-key": "warn",
+
+    // ---- TypeScript ----
+    // Kein `any`, außer 100% nötig — Ausnahmen bewusst per
+    // `// oxlint-disable-next-line typescript/no-explicit-any -- Grund` markieren.
+    // Macht: verbietet explizites any. Verhindert: das vollständige Umgehen der Typprüfung. Wirkt: in TypeScript-Typannotationen.
+    "typescript/no-explicit-any": "error",
+    // `satisfies` und `as const` für sichere Literale:
+    // built-in deckt `const x: 'GET' = 'GET'` → `as const` ab,
+    // Macht: verlangt as const für passende Literalwerte. Verhindert: unnötig duplizierte oder verbreiterte Literaltypen. Wirkt: bei TypeScript-Literaldeklarationen.
+    "typescript/prefer-as-const": "error",
+    // Macht: begrenzt TypeScript-Unterdrückungskommentare auf begründete Ausnahmen. Verhindert: pauschal ausgeschaltete Compilerdiagnosen. Wirkt: bei @ts-ignore, @ts-expect-error, @ts-nocheck und @ts-check.
+    "typescript/ban-ts-comment": "error",
+    // Macht: verbietet veraltete TSLint-Kommentare. Verhindert: tote Direktiven ohne Wirkung. Wirkt: in TypeScript-Kommentaren.
+    "typescript/ban-tslint-comment": "error",
+    // Macht: verlangt type-only Imports für reine Typabhängigkeiten. Verhindert: unnötige Laufzeitimports und Modulzyklen. Wirkt: in TypeScript-Modulen.
+    "typescript/consistent-type-imports": "error",
+    // Macht: verlangt Property-Signaturen statt bivarianter Methodensignaturen. Verhindert: unsichere Parameterkompatibilität trotz strictFunctionTypes. Wirkt: in TypeScript-Interfaces und Objekttypen.
+    "typescript/method-signature-style": "error",
+    // Macht: verbietet den missverständlichen leeren Objekttyp {}. Verhindert: die Verwechslung von Objektwerten mit allen nicht-nullischen Werten. Wirkt: in TypeScript-Typen.
+    "typescript/no-empty-object-type": "error",
+    // Macht: verbietet ableitbare primitive Typannotationen. Verhindert: duplizierte Typinformation, die bei Wertänderungen stale wird. Wirkt: bei initialisierten TypeScript-Deklarationen und Defaults.
+    "typescript/no-inferrable-types": "error",
+    // Macht: verbietet Non-Null-Assertions. Verhindert: weggecastete nullische Zustände ohne Kontrollflussbeweis. Wirkt: bei postfix ! in TypeScript.
+    "typescript/no-non-null-assertion": "error",
+    // Macht: verbietet undekorierte Klassen ohne Instanzzustand oder sinnvolle Konstruktion. Verhindert: Namespace-artige Klassen und Boilerplate, ohne Framework-Verträge mit Decorators zu treffen. Wirkt: in TypeScript-Klassen.
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }],
+    // Macht: verbietet type-Imports, deren Schreibweise unbeabsichtigte Seiteneffekte behält. Verhindert: überraschende Laufzeitimports reiner Typabhängigkeiten. Wirkt: in TypeScript-Modulen.
+    "typescript/no-import-type-side-effects": "error",
+    // Macht: beschränkt void auf sinnvolle Rückgabe- und generische Kontexte. Verhindert: unbrauchbare oder missverständliche Werttypen. Wirkt: in TypeScript-Typannotationen.
+    "typescript/no-invalid-void-type": "error",
+    // Macht: verbietet redundante extends any- oder extends unknown-Constraints. Verhindert: Generics-Gerüst ohne zusätzliche Einschränkung. Wirkt: in TypeScript-Typparametern.
+    "typescript/no-unnecessary-type-constraint": "error",
+    // Macht: verlangt @ts-expect-error statt @ts-ignore. Verhindert: dauerhaft stumme Compiler-Ausnahmen, nachdem der erwartete Fehler verschwunden ist. Wirkt: bei TypeScript-Unterdrückungskommentaren.
+    "typescript/prefer-ts-expect-error": "error",
+    // Macht: verbietet den unspezifischen Function-Typ. Verhindert: ungeprüfte Aufrufe ohne Parameter- und Rückgabevertrag. Wirkt: in TypeScript-Typannotationen.
+    "typescript/no-unsafe-function-type": "error",
+    // Macht: führt Overloads zusammen, die sich nur durch optionale oder ähnliche Parameter unterscheiden. Verhindert: wiederholte und auseinanderlaufende Funktionsverträge. Wirkt: in TypeScript-Overload-Signaturen.
+    "typescript/unified-signatures": "error",
+    // die eigenen Rules den Rest (siehe rules/*.mjs).
+    // Macht: bevorzugt satisfies T vor as T auf Objekt- und Arrayliteralen. Verhindert: erzwungene Typen, die Prüfung umgehen und Inferenz verlieren. Wirkt: als Warnung bei TypeScript-Literal-Assertions.
+    "personal/prefer-satisfies": "warn",
+    // Macht: verlangt as const auf Literal-Konstantentabellen auf Modulebene. Verhindert: verbreiterte Schlüssel und Werte in statischen Tabellen. Wirkt: als Warnung bei TypeScript-Objekt- und Arraykonstanten.
+    "personal/prefer-as-const-object": "warn",
+
+    // eigene Rules aus ./rules/ (via oxlint-plugin.mjs)
+    // Macht: markiert kurze lokale Hilfsfunktionen mit nur einer Verwendung. Verhindert: flache Abstraktionen und unnötiges Springen im Code. Wirkt: als Warnung bei höchstens 15 Zeilen langen JavaScript- und TypeScript-Helpers.
+    "personal/no-one-off-helper": ["warn", { "maxLines": 15, "ignorePascalCase": true }],
+    // Macht: markiert kurze Typaliases und Interfaces mit nur einer Verwendung. Verhindert: unnötige benannte Zwischentypen. Wirkt: als Warnung bei höchstens 15 Zeilen langen TypeScript-Typen.
+    "personal/no-one-off-type": ["warn", { "maxLines": 15 }],
+
+    // Wiederkehrende, belegte Fehler aus Findings/Reviews. Bewusst eng auf
+    // die Kontexte begrenzt, in denen die jeweilige Korrektur eindeutig ist.
+    // Macht: hält maxOutputTokens auf der AI-SDK-Aufrufebene statt in providerOptions. Verhindert: wirkungslos oder falsch platzierte AI-SDK-Konfiguration. Wirkt: bei Objektkonfigurationen mit providerOptions in JavaScript und TypeScript.
+    "personal/no-ai-sdk-call-option-in-provider-options": "error",
+    // Macht: verlangt AI-SDK-Systemprompts in der system-Option statt als Message. Verhindert: falsch modellierte system-Nachrichten im messages-Array. Wirkt: bei messages-Objekten sowie messages.push und messages.unshift.
+    "personal/no-ai-sdk-system-role-in-messages": "error",
+    // Macht: verlangt ISO-Datetime-Validierung statt z.coerce.date an Request-Grenzen. Verhindert: akzeptierte Nullwerte und nicht kanonische Datumsformate vor Persistenz. Wirkt: bei Zod-Schemas für payload, query, params und headers.
+    "personal/no-coerce-date-at-request-boundary": "error",
+    // Macht: verlangt bei vitest-evals explizit den erfolgreichen Status ok. Verhindert: Tests, die weitere nicht erfolgreiche Endzustände übersehen. Wirkt: bei status-Filtern auf toolCalls aus vitest-evals.
+    "personal/no-error-only-vitest-eval-check": "error",
+    // Macht: verbietet das direkte Persistieren von lz-string-compress-Ausgaben. Verhindert: beschädigte UTF-16-Daten in UTF-8-Speichern. Wirkt: bei bekannten Storage- und Serializer-Aufrufen in JavaScript und TypeScript.
+    "personal/no-raw-lz-string-persistence": "error",
+    // Macht: verlangt zeilenbegrenzte und rulespezifische Oxlint-Unterdrückungen. Verhindert: fileweite oder alle Regeln verdeckende Lint-Ausnahmen. Wirkt: bei oxlint-disable-Kommentaren in JavaScript und TypeScript.
+    "personal/no-unlimited-lint-disable": "error",
+    // Macht: verlangt hinter jeder Oxlint-Unterdrückung einen Grund nach --. Verhindert: unerklärte und nicht prüfbare Lint-Ausnahmen. Wirkt: bei oxlint-disable-Kommentaren in JavaScript und TypeScript.
+    "personal/require-lint-disable-reason": "error",
+    // Macht: erkennt ausführbaren Code, der nur auskommentiert wurde. Verhindert: stale Implementierungen und tote Alternativpfade in Kommentaren. Wirkt: als Warnung in JavaScript- und TypeScript-Kommentaren.
+    "personal/no-commented-out-code": "warn",
+    // Macht: meldet jeden Kommentar in geänderten Zeilen außer Werkzeug-Direktiven (eslint-/oxlint-disable mit Grund, @ts-expect-error, Pragmas). Verhindert: Erklärkommentare, SAFETY- und ponytail-Marker statt selbsterklärendem Code. Wirkt: als Warnung in JavaScript und TypeScript.
+    "personal/no-code-comment": "warn",
+    // Macht: verlangt für TODO und FIXME eine Issue-Referenz. Verhindert: unverfolgte zukünftige Arbeit ohne Besitzer oder Kontext. Wirkt: bei TODO- und FIXME-Kommentaren in JavaScript und TypeScript.
+    "personal/require-issue-reference-for-todo": "error",
+    // Macht: erkennt catch-Pfade, die Fehler nur durch leere oder boolesche Fallbacks ersetzen oder nur loggen und danach weiterlaufen. Verhindert: lautlos verschluckte Fehler und falsche Erfolgssignale. Wirkt: als Warnung in catch-Blöcken und Promise-catch-Callbacks.
+    "personal/no-silent-catch-fallback": "warn",
+    // Macht: erkennt lokale Funktionen, die ihre Parameter unverändert an genau einen Aufruf weiterreichen. Verhindert: pass-through APIs ohne Grenze, Transformation oder eigenes Verhalten. Wirkt: als Warnung bei nicht exportierten Funktionsdeklarationen und Funktionsvariablen.
+    "personal/no-pass-through-wrapper": "warn",
+    // Macht: verlangt in absichtlich leeren catch-Blöcken eine konkrete Begründung. Verhindert: lautlos ignorierte Fehler hinter leeren oder Direktiven-Kommentaren. Wirkt: blockierend in JavaScript- und TypeScript-catch-Blöcken.
+    "personal/no-empty-catch-without-reason": "error",
+    // Macht: verlangt einen Promise-Abschluss beim Wegwischen eines React-Native-Alerts. Verhindert: dauerhaft offene Promises nach onDismiss. Wirkt: bei Alert.alert innerhalb eines Promise-Executors.
+    "personal/require-on-dismiss-for-promise-alert": "error",
+    // Macht: verlangt bei HTTP-400-Validierungstests eine Assertion auf validation.source. Verhindert: Tests, die die falsche Validierungsgrenze als Erfolg akzeptieren. Wirkt: bei it- und test-Fällen zu payload, schema oder validation.
+    "personal/require-validation-source-assertion": "error",
+    // Macht: verlangt z.strictObject oder z.looseObject für Route-payload und -query. Verhindert: still verworfene Request-Keys durch z.object. Wirkt: bei payload- und query-Properties und ihren Schema-Bindings in derselben Datei.
+    "personal/require-explicit-zod-object-mode-at-boundary": "error",
+    // Macht: erkennt ?? [] und || {} als Fallback, der in Hook-Dependencies landet. Verhindert: Effekte und Memos, die bei jedem Render neu laufen. Wirkt: bei useMemo, useCallback, useEffect und useLayoutEffect.
+    "personal/no-fresh-fallback-in-hook-deps": "error",
+    // Macht: erkennt nicht letzte z.union-Zweige mit nur optionalen Feldern. Verhindert: Unions, deren erster Zweig alles annimmt und Keys späterer Zweige verwirft. Wirkt: bei z.object- und z.looseObject-Zweigen.
+    "personal/no-zod-union-all-optional-branch": "error",
+    // Requires z.iso.datetime({offset: true}) in tool and agent schemas so local timestamps are never silently stored as UTC.
+    "personal/require-offset-datetime-in-tool-schema": "error",
+    // Requires onUnhandledRequest: "error" on msw servers and module-scope listen() in eval/agent test files.
+    "personal/msw-listen-at-module-scope-with-error": "error",
+    // Macht: verbietet Modell-IDs, die auf -latest enden. Verhindert: still kaputte LLM-Aufrufe, wenn der Provider den Alias umzieht oder abschaltet. Wirkt: bei String- und Template-Literalen mit Modellnamen.
+    "personal/no-floating-model-alias": "error",
+    // Macht: verbietet .default(), .prefault() und .catch() in Zod-Update-Schemas und Tool-inputSchema. Verhindert: Partial-Updates, die nicht gesendete Felder mit Defaults überschreiben. Wirkt: in Variablen update*Schema/*UpdateSchema und inputSchema-Properties, nicht in Tests.
+    "personal/no-zod-default-in-update-schema": "error",
+    // Macht: verlangt eine Prüffunktion bei z.custom(). Verhindert: Schemas, die undefined durchlassen und beim JSON-Schema-Export brechen. Wirkt: bei z.custom-Aufrufen ohne Argument.
+    "personal/no-zod-custom-without-check": "error",
+    // Macht: verbietet .optional().describe() auf einem geteilten Schema mit eigener Beschreibung. Verhindert: verlorene Hinweise im JSON-Schema, das das Modell sieht. Wirkt: wenn die Deklaration in derselben oder einer relativ importierten Datei eine Beschreibung trägt und kein .nullable()/.nullish() dazwischen liegt.
+    "personal/no-optional-describe-override": "error",
+    // Macht: verbietet einen DB-Write im selben Promise.all wie einen Read. Verhindert: Writes, die landen, obwohl der Aufrufer wegen des Reads einen Fehler sieht. Wirkt: bei Promise.all-Arrays mit Mongo-Write- und get/find/load/fetch/me-Aufrufen, nicht in Tests.
+    "personal/no-write-in-promise-all-with-read": "error",
+    // Macht: verbietet das Loggen ganzer db-, database-, connection-, mongoose- und request-Objekte. Verhindert: Connection-Strings, Passwörter und Header im Log. Wirkt: bei logger-, log- und console-Aufrufen, nicht in Tests.
+    "personal/no-logging-whole-objects": "error",
+    // Requires encodeURIComponent for interpolated values in URL path segments so IDs with "/", "?" or ".." cannot alter the route.
+    "personal/require-encoded-path-param": "warn",
+
+    // anti-slop: generische Regeln gegen TypeScript-/JavaScript-Code ohne
+    // belastbare Typ- oder Laufzeit-Evidenz (vendored in ./anti-slop/).
+    // Macht: verbietet verkettete TypeScript-Typassertions. Verhindert: das Waschen inkompatibler Typen über Zwischenassertions. Wirkt: bei as- und Angle-Bracket-Assertions in TypeScript.
+    "anti-slop/no-array-filter-map": "warn",
+    "anti-slop/no-reduce-accumulator-copy": "error",
+    "anti-slop/require-readable-spacing": "warn",
+    "anti-slop/no-chained-type-assertions": "error",
+    // Macht: verbietet bedingte Objekt-Spreads mit {} als Gegenfall. Verhindert: unnötig indirekte Konstruktion optionaler Objektfelder. Wirkt: bei Objektliteralen in JavaScript und TypeScript.
+    "anti-slop/no-conditional-empty-object-spread": "error",
+    // Macht: verbietet das Ablegen syntaktisch bekannter Werte in absichtlich breiten Zieltypen. Verhindert: den Verlust bereits vorhandener Typevidenz. Wirkt: bei TypeScript-Zuweisungen und -Assertions mit any, unknown oder anonymen Breitentypen.
+    "anti-slop/no-known-value-widening": "error",
+    // Macht: verbietet Vitest- und Jest-Modul-Mocking. Verhindert: implementierungsgekoppelte Tests, die reale Schnittstellen umgehen. Wirkt: bei vi.mock, vi.doMock, jest.mock und jest.doMock.
+    "anti-slop/no-module-mocking": "error",
+    // Macht: verbietet inline definierte Objektparameter. Verhindert: namenlose Options-Bags ohne besitzenden Domänentyp. Wirkt: bei TypeScript-Funktionsparametern.
+    "anti-slop/no-object-parameters": "error",
+    // Macht: verbietet Reflect.apply. Verhindert: undurchsichtige dynamische Aufrufe ohne typisierte Schnittstelle. Wirkt: bei Reflect.apply-Aufrufen in JavaScript und TypeScript.
+    "anti-slop/no-reflect-apply": "error",
+    // Macht: verbietet Reflect.get. Verhindert: undurchsichtige dynamische Property-Zugriffe ohne validierten Domänentyp. Wirkt: bei Reflect.get-Aufrufen in JavaScript und TypeScript.
+    "anti-slop/no-reflect-get": "error",
+    // Macht: verbietet Laufzeit-Guards mit typeof. Verhindert: Repräsentationsprüfungen statt einmaliger Validierung an I/O-Grenzen. Wirkt: bei typeof-Ausdrücken in JavaScript und TypeScript.
+    "anti-slop/no-runtime-typeof": "error",
+    // Macht: verbietet shape als Teil von Symbolnamen. Verhindert: Namen, die zufällige Struktur statt Domänenbedeutung beschreiben. Wirkt: bei JavaScript-, TypeScript-, privaten und JSX-Symbolen.
+    "anti-slop/no-shape-in-symbol-names": "error",
+    // Macht: verbietet explizite unknown-Parameter außer cause. Verhindert: nach innen verschobene Validierung unbekannter Eingaben. Wirkt: bei TypeScript-Funktionsparametern.
+    "anti-slop/no-unknown-parameters": "error",
+    // Macht: verbietet explizite Rückgabeverträge unknown und Promise<unknown>. Verhindert: unvalidierte Werte, die eine Funktionsgrenze verlassen. Wirkt: bei TypeScript-Funktionen und -Methoden.
+    "anti-slop/no-unknown-returns": "error",
+    // Macht: verbietet Typaliases, die zu unknown auflösen. Verhindert: das Umbenennen eines fehlenden Vertrags. Wirkt: bei TypeScript-Typaliases.
+    "anti-slop/no-unknown-type-aliases": "error",
+    // Macht: verbietet Dictionary-Verträge mit any, unknown, object oder {} als Wert. Verhindert: unvalidierte Catch-all-Objekte ohne belastbare Wertform. Wirkt: bei TypeScript-Record- und Index-Signature-Typen.
+    "anti-slop/no-unsafe-dictionary-type": "error",
+    // Macht: verbietet das Verbreitern eines bekannten const-Werts vor einer engeren Assertion. Verhindert: künstlich hergestellte Typsicherheit ohne neue Evidenz. Wirkt: bei lokalen TypeScript-const-Datenflüssen.
+    "anti-slop/no-widen-then-assert": "error",
+    "anti-slop/require-safety-comment-for-type-assertion": "off"
+  }
+}
