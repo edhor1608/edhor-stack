@@ -40,11 +40,13 @@ mkdirSync(target, { recursive: true });
 for (const [name, source] of selected) {
   const dest = join(target, name);
   mkdirSync(dest);
-  cpSync(source, dest, {
-    recursive: true,
-    force: false,
-    errorOnExist: true,
-    filter: path => !["node_modules", ".DS_Store"].includes(basename(path)),
-  });
+  for (const entry of readdirSync(source)) {
+    cpSync(join(source, entry), join(dest, entry), {
+      recursive: true,
+      force: false,
+      errorOnExist: true,
+      filter: path => !["node_modules", ".DS_Store"].includes(basename(path)),
+    });
+  }
 }
 console.log(`Installed ${selected.size} skills in ${target}`);
