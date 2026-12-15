@@ -1,0 +1,28 @@
+name: Check skills
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run the example and install standalone skills
+        run: |
+          node examples/empty-selection.mjs
+          node install.mjs "$RUNNER_TEMP/standalone"
+      - name: Build and verify the T3 Code port
+        run: |
+          git init -q pstack/plugins
+          pin=$(node -p "require('./pstack/upstream.json').commit")
+          git -C pstack/plugins fetch --depth=1 https://github.com/cursor/plugins.git "$pin"
+          node pstack/build.mjs
+          node install.mjs "$RUNNER_TEMP/full" --with-pstack
